@@ -1,0 +1,3411 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחשבון תשואה - קופות גמל</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e5aa8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="תשואת גמל">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-950:#e8f2fc; --bg-900:#ffffff; --bg-800:#ffffff; --bg-700:#eef6fd; --bg-600:#dcebf8;
+    --glass: rgba(255,255,255,0.6);
+    --glass-border: rgba(30,90,168,0.15);
+    --harel-blue:#1e5aa8; --harel-blue-soft:#3f7dc9; --harel-blue-deep:#123c73;
+    --harel-green:#2f9e5c; --harel-orange:#e08e12;
+    --gold:#b8863a; --gold-soft:#c99a4e; --ivory:#152943; --muted:#5c7089;
+    --ok:#1f9d63; --err:#c8631f;
+    --radius-lg:18px; --radius-md:12px; --radius-sm:8px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 12% -10%, rgba(30,90,168,0.10), transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, rgba(47,158,92,0.06), transparent 50%),
+      linear-gradient(180deg, var(--bg-950), #ffffff 55%, var(--bg-950));
+    color:var(--ivory); font-family:'Assistant', sans-serif; min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    padding:44px 24px 30px; max-width:1200px; margin:0 auto;
+    border-bottom:1px solid var(--glass-border);
+  }
+  .eyebrow{font-size:12px; letter-spacing:0.14em; color:var(--harel-blue-soft); text-transform:uppercase;}
+  h1{
+    font-weight:800; font-size:clamp(24px, 4.2vw, 36px); margin:8px 0 8px; letter-spacing:-0.01em;
+    background:linear-gradient(135deg, var(--ivory) 35%, var(--harel-blue-soft));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); font-size:14px; max-width:700px; line-height:1.65;}
+
+  .hidden-view{display:none !important;}
+
+  .back-link{
+    background:var(--bg-900); border:1px solid var(--glass-border); cursor:pointer;
+    padding:8px 14px; border-radius:999px;
+    font-family:'Assistant', sans-serif; font-size:13px; font-weight:600;
+    color:var(--harel-blue-soft); margin-bottom:14px; display:inline-flex; align-items:center; gap:4px;
+    position:sticky; top:12px; z-index:40;
+    box-shadow:0 6px 16px -8px rgba(30,90,168,0.35);
+  }
+  .back-link:hover{color:var(--harel-blue);}
+
+  .landing-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));
+    gap:20px; max-width:800px;
+  }
+  .chapter-card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.55));
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius-lg);
+    padding:28px 24px;
+    text-align:right; cursor:pointer; font-family:'Assistant', sans-serif;
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    box-shadow:0 1px 0 rgba(255,255,255,0.6) inset, 0 16px 32px -22px rgba(30,90,168,0.25);
+    transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .chapter-card:hover{transform:translateY(-3px); border-color:var(--harel-blue-soft); box-shadow:0 20px 36px -20px rgba(30,90,168,0.35);}
+  .chapter-card:active{transform:translateY(0);}
+  .chapter-card.disabled{cursor:not-allowed; opacity:.55;}
+  .chapter-card.disabled:hover{transform:none; box-shadow:0 1px 0 rgba(255,255,255,0.6) inset, 0 16px 32px -22px rgba(30,90,168,0.25); border-color:var(--glass-border);}
+  .chapter-icon{
+    width:44px; height:44px; border-radius:12px;
+    background:linear-gradient(135deg, var(--harel-blue-soft), var(--harel-blue));
+    color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .chapter-card.disabled .chapter-icon{background:var(--bg-600); color:var(--muted);}
+  .chapter-title{font-size:18px; font-weight:800; color:var(--ivory);}
+  .chapter-desc{font-size:13px; color:var(--muted); line-height:1.6; flex:1;}
+  .chapter-cta{font-size:13px; font-weight:700; color:var(--harel-blue-soft); display:flex; align-items:center; gap:6px;}
+  .chapter-cta .arrow{transition:transform .18s ease;}
+  .chapter-card:hover .chapter-cta .arrow{transform:translateX(-3px);}
+  .chapter-cta.muted{color:var(--muted);}
+
+  .nl-filters{display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px;}
+  .nl-filters > div{flex:1 1 180px; min-width:0; max-width:100%; box-sizing:border-box;}
+  .nl-filters label.nl-label{display:block; font-size:12px; color:var(--muted); margin-bottom:5px;}
+  .nl-filters select{width:100%; min-width:0; max-width:100%; box-sizing:border-box;}
+
+  table.nl-table{border-collapse:collapse; width:100%; font-size:12.5px;}
+  table.nl-table th, table.nl-table td{padding:10px 12px; border-bottom:1px solid var(--glass-border); text-align:right; white-space:nowrap;}
+  table.nl-table th{background:var(--bg-700); color:var(--harel-blue-soft); font-weight:600; cursor:pointer; user-select:none; position:relative;}
+  table.nl-table th:hover{background:var(--bg-600);}
+  table.nl-table th::after{content:''; display:inline-block; width:0; height:0; margin-right:6px; vertical-align:middle; opacity:0.35;}
+  table.nl-table th.sorted-asc::after{content:'▲'; font-size:9px; opacity:0.8;}
+  table.nl-table th.sorted-desc::after{content:'▼'; font-size:9px; opacity:0.8;}
+  table.nl-table tr:hover td{background:rgba(30,90,168,0.04);}
+  .val-pos{color:var(--harel-green); font-weight:700;}
+  .val-neg{color:#d3452b; font-weight:700;}
+  .nl-legend-item{cursor:pointer; padding:4px 9px; border-radius:8px; transition:background .15s ease; border:1px solid transparent;}
+  .nl-legend-item:hover{background:var(--bg-600);}
+  .nl-legend-item.nl-legend-selected{background:rgba(30,90,168,0.12); border-color:rgba(30,90,168,0.3); font-weight:700;}
+  .nl-growth-table{table-layout:fixed; width:100%; min-width:420px;}
+  .nl-growth-table .nl-growth-name-col{white-space:normal; word-break:break-word; width:52%;}
+  .nl-growth-table th, .nl-growth-table td{font-size:12px;}
+
+  main{max-width:1200px; margin:0 auto; padding:28px 24px 90px;}
+
+  .load-banner{
+    display:flex; align-items:center; gap:10px;
+    background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius-md);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    padding:12px 18px; margin-bottom:18px; font-size:13px; color:var(--harel-blue-soft);
+  }
+  .load-banner.ok{color:var(--ok); border-color:rgba(31,157,99,0.3);}
+  .load-banner.err{color:var(--err); border-color:rgba(200,99,31,0.3);}
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.55));
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius-lg);
+    padding:24px;
+    margin-bottom:18px;
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    box-shadow:0 1px 0 rgba(255,255,255,0.6) inset, 0 16px 32px -22px rgba(30,90,168,0.25);
+    transition:border-color .2s ease, transform .2s ease;
+    min-width:0;
+  }
+  .card.disabled{opacity:.4; pointer-events:none;}
+  .card h2{
+    font-size:16px; margin:0 0 6px; color:var(--ivory); font-weight:700;
+    display:flex; align-items:center;
+  }
+  .card .hint{font-size:12.5px; color:var(--muted); margin-bottom:16px; line-height:1.65;}
+
+  input[type=text], select, button.btn{
+    font-family:'Assistant', sans-serif; font-size:13.5px; background:var(--bg-700); color:var(--ivory);
+    border:1px solid var(--glass-border); border-radius:var(--radius-sm); padding:10px 13px;
+    transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  input[type=text]{width:100%; margin-bottom:10px; max-width:100%;}
+  input[type=text]:focus, select:focus{
+    outline:none; border-color:var(--harel-blue-soft); box-shadow:0 0 0 3px rgba(30,90,168,0.18);
+  }
+  select{min-width:110px; max-width:100%;}
+  button.btn{cursor:pointer; color:var(--harel-blue-soft); font-weight:600; transition:all .15s ease;}
+  button.btn:hover{background:var(--bg-600); border-color:var(--harel-blue-soft);}
+  button.btn:active{transform:scale(0.97);}
+  button.btn.primary{
+    background:linear-gradient(135deg, var(--harel-blue-soft), var(--harel-blue));
+    color:#fff; font-weight:700; border:none;
+    box-shadow:0 6px 18px -8px rgba(30,90,168,0.55);
+  }
+  button.btn.primary:hover{filter:brightness(1.08); box-shadow:0 8px 22px -6px rgba(30,90,168,0.6);}
+  button.btn.primary:active{transform:scale(0.97);}
+  button.btn.primary:disabled{background:var(--bg-700); color:var(--muted); box-shadow:none; cursor:not-allowed;}
+  button.btn:disabled{opacity:.4; cursor:not-allowed;}
+
+  .fund-list{
+    max-height:260px; overflow-y:auto;
+    border:1px solid var(--glass-border); border-radius:var(--radius-md);
+    padding:6px;
+  }
+  .fund-item{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:var(--radius-sm); font-size:13.5px;
+    cursor:pointer; transition:background .12s ease;
+    min-width:0;
+  }
+  .fund-item span{overflow-wrap:anywhere; min-width:0;}
+  .fund-item:hover{background:var(--bg-700);}
+  .fund-item input{accent-color:var(--harel-blue);}
+  input[type=radio]{accent-color:var(--harel-blue);}
+  .fund-item.disabled{opacity:.35; cursor:not-allowed;}
+  .selected-funds{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+  .chip{
+    display:flex; align-items:center; gap:8px; font-size:12.5px;
+    background:var(--bg-700); color:var(--harel-blue-soft); padding:7px 10px 7px 7px;
+    border-radius:999px; border:1px solid var(--glass-border);
+    max-width:100%; overflow-wrap:anywhere;
+  }
+  .chip button{background:none; border:none; color:var(--err); cursor:pointer; font-size:14px; line-height:1; padding:0 2px;}
+  .chip .swatch{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
+
+  .period-grid{display:flex; gap:24px; flex-wrap:wrap;}
+  .period-col{min-width:0;}
+  .period-col label.title{font-size:12px; color:var(--muted); display:block; margin-bottom:8px;}
+  .period-row{display:flex; gap:8px; flex-wrap:wrap;}
+
+  .status-line{font-size:12.5px; color:var(--muted); margin-top:10px;}
+  .status-line.err{color:var(--err);}
+  .status-line.ok{color:var(--ok);}
+
+  .empty{color:var(--muted); font-size:13px; padding:28px 0; text-align:center;}
+  .spinner{
+    width:12px;height:12px; border-radius:50%; border:2px solid rgba(30,90,168,0.25); border-top-color:var(--harel-blue);
+    display:inline-block; animation:spin .8s linear infinite; vertical-align:middle; margin-left:6px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .err-box{
+    color:var(--err); font-size:13px; background:rgba(200,99,31,0.08); border:1px solid rgba(200,99,31,0.28);
+    border-radius:var(--radius-md); padding:14px 16px; line-height:1.65; margin-bottom:14px;
+    overflow-wrap:anywhere;
+  }
+  .chart-wrap{
+    background:var(--bg-900); border:1px solid var(--glass-border); border-radius:var(--radius-md);
+    padding:20px; height:440px; position:relative; max-width:100%;
+  }
+  #chart{ touch-action:none; cursor:crosshair; }
+  .chart-tooltip{
+    position:absolute; pointer-events:none; opacity:0;
+    transform:translate(-50%, -100%);
+    background:#ffffff; color:var(--ivory);
+    border:1px solid var(--glass-border); border-radius:var(--radius-sm);
+    box-shadow:0 8px 24px -10px rgba(30,90,168,0.4);
+    padding:9px 12px; font-size:12.5px; line-height:1.6; white-space:nowrap;
+    transition:opacity .12s ease; z-index:5;
+  }
+  .chart-tooltip.visible{opacity:1;}
+  .chart-tooltip .tt-date{font-weight:700; margin-bottom:5px; color:var(--harel-blue);}
+  .chart-tooltip .tt-row{display:flex; align-items:center; gap:7px;}
+  .chart-tooltip .tt-swatch{width:9px; height:9px; border-radius:50%; flex-shrink:0;}
+  .chart-tooltip .tt-val{font-weight:700; margin-right:2px;}
+  table.summary{border-collapse:collapse; width:100%; font-size:12.5px; margin-top:16px;}
+  table.summary th, table.summary td{padding:9px 10px; border-bottom:1px solid var(--glass-border); text-align:right;}
+  table.summary th{background:var(--bg-700); color:var(--harel-blue-soft); font-weight:600;}
+  table.summary tr:hover td{background:rgba(30,90,168,0.04);}
+
+  .worth-toggle{
+    width:100%; display:flex; align-items:center; justify-content:space-between;
+    background:none; border:none; padding:0; cursor:pointer;
+    font-family:'Assistant', sans-serif; font-size:16px; font-weight:700; color:var(--ivory);
+  }
+  .worth-toggle-label{display:flex; align-items:center;}
+  .worth-chevron{color:var(--muted); transition:transform .25s ease; flex-shrink:0;}
+  .worth-toggle[aria-expanded="true"] .worth-chevron{transform:rotate(180deg);}
+  .worth-body{
+    max-height:0; overflow:hidden;
+    transition:max-height .35s ease, opacity .25s ease;
+    opacity:0;
+  }
+  .worth-body.open{max-height:1200px; opacity:1;}
+  .worth-input-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-start; margin-top:4px;}
+  .worth-input-row input[type=text]{flex:1; min-width:180px; margin-bottom:0;}
+  .worth-row{
+    display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    padding:14px 16px; margin-top:10px;
+    border:1px solid var(--glass-border); border-radius:var(--radius-md);
+    background:rgba(255,255,255,0.55);
+  }
+  .worth-row-name{display:flex; align-items:center; gap:9px; font-size:13.5px; min-width:0; overflow-wrap:anywhere;}
+  .worth-row-name .swatch{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
+  .worth-figures{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+  .worth-amount{font-size:20px; font-weight:800; letter-spacing:-0.01em;}
+  .worth-delta{font-size:13px; font-weight:700;}
+  .worth-gain{color:var(--harel-green);}
+  .worth-loss{color:#d3452b;}
+  .worth-note{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.6;}
+
+  .loading-overlay{
+    position:fixed; inset:0; z-index:999;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+    background:radial-gradient(ellipse at 50% 40%, rgba(255,255,255,0.97), rgba(232,242,252,0.99));
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+  .loading-chart-wrap{width:200px; height:110px;}
+  .loading-text{
+    font-size:13px; color:var(--harel-blue-soft); text-align:center;
+    max-width:280px; line-height:1.7; letter-spacing:0.02em;
+  }
+  .loading-overlay.hidden{display:none;}
+
+  /* wide-screen layout: steps 1-2 side by side, period+generate span full width below */
+  @media (min-width:860px){
+    main{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+      align-items:start;
+    }
+    .load-banner, #results-card, #worth-card{ grid-column:1 / -1; }
+    #classification-card, #fund-card, #period-card, #generate-card{ margin-bottom:0; }
+    .card{ height:100%; }
+  }
+
+  @media (max-width:480px){
+    header{padding:32px 18px 22px;}
+    main{padding:20px 16px 70px;}
+    .card{padding:18px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-chart-wrap">
+    <canvas id="loading-chart"></canvas>
+  </div>
+  <div class="loading-text" id="loading-text">0%</div>
+</div>
+
+<div id="landing-view" class="hidden-view">
+  <header>
+    <div class="eyebrow">מרכז כלים</div>
+    <h1>מחשבוני גמלנט</h1>
+    <p class="sub">בחר אחד הפרקים כדי להתחיל.</p>
+  </header>
+  <main>
+    <div class="landing-grid">
+      <button type="button" class="chapter-card" id="chapter-simulator">
+        <div class="chapter-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 19V10M10 19V5M16 19v-7M22 19H2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="chapter-title">סימולטור</div>
+        <div class="chapter-desc">חישוב והשוואת תשואות של קופות גמל לאורך זמן, מבוסס על נתוני גמלנט.</div>
+        <div class="chapter-cta">כניסה <span class="arrow">←</span></div>
+      </button>
+
+      <button type="button" class="chapter-card" id="chapter-newsletter">
+        <div class="chapter-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="5" width="18" height="14" rx="2" stroke-linejoin="round"/>
+            <path d="M3 7l9 6 9-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="chapter-title">ניוזלטר</div>
+        <div class="chapter-desc">עדכונים לפי סוג מוצר: תגמולים ופיצויים, השתלמות, וקופות גמל להשקעה.</div>
+        <div class="chapter-cta">כניסה <span class="arrow">←</span></div>
+      </button>
+    </div>
+  </main>
+</div>
+
+<div id="newsletter-view" class="hidden-view">
+  <header>
+    <button type="button" class="back-link" data-back-to="landing-view">→ חזרה לדף הבית</button>
+    <div class="eyebrow">ניוזלטר</div>
+    <h1>ניוזלטר</h1>
+    <p class="sub">בחר קטגוריית מוצר.</p>
+  </header>
+  <main>
+    <div class="landing-grid" id="newsletter-topics-grid"></div>
+  </main>
+</div>
+
+<div id="newsletter-detail-view" class="hidden-view">
+  <header>
+    <button type="button" class="back-link" data-back-to="newsletter-view">→ חזרה לניוזלטר</button>
+    <div class="eyebrow">ניוזלטר</div>
+    <h1 id="newsletter-detail-title"></h1>
+    <p class="sub" id="newsletter-detail-sub"></p>
+  </header>
+  <main>
+    <div id="newsletter-detail-content"></div>
+  </main>
+</div>
+
+<div id="newsletter-content-view" class="hidden-view">
+  <header>
+    <button type="button" class="back-link" data-back-to="newsletter-detail-view">→ חזרה</button>
+    <div class="eyebrow" id="newsletter-content-eyebrow">ניוזלטר</div>
+    <h1 id="newsletter-content-title"></h1>
+    <p class="sub" id="newsletter-content-sub"></p>
+  </header>
+  <main>
+    <div id="newsletter-content-inner"></div>
+  </main>
+</div>
+
+<div id="simulator-view" class="hidden-view">
+<header>
+  <button type="button" id="back-to-landing" class="back-link" data-back-to="landing-view">→ חזרה לדף הבית</button>
+  <h1>מחשבון חישוב תשואה של קופות גמל</h1>
+  <p class="sub">מבוסס על נתוני גמלנט</p>
+</header>
+
+<main>
+  <div class="card disabled" id="classification-card">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-3px; margin-left:6px; color:var(--harel-blue-soft);">
+        <path d="M4 5h16l-6 7.5V19l-4 2v-8.5L4 5z" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      1. בחירת סוג קופה
+    </h2>
+    <div class="hint">סינון לפי FUND_CLASSIFICATION — קובע אילו קופות יופיעו לבחירה בשלב הבא.</div>
+    <select id="classification-select" style="width:100%;">
+      <option value="">כל הסוגים</option>
+    </select>
+    <div class="hint" style="margin-top:14px;">סינון לפי SPECIALIZATION — התמחות הקופה.</div>
+    <select id="specialization-select" style="width:100%;">
+      <option value="">כל ההתמחויות</option>
+    </select>
+  </div>
+
+  <div class="card disabled" id="fund-card">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-3px; margin-left:6px; color:var(--harel-blue-soft);">
+        <rect x="3" y="7.5" width="18" height="12" rx="1.6" stroke-linejoin="round"/>
+        <path d="M8 7.5V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1.5" stroke-linecap="round"/>
+        <path d="M3 12.5h18" stroke-linecap="round"/>
+      </svg>
+      2. בחירת קופות (עד 5)
+    </h2>
+    <input type="text" id="fund-search" placeholder="סינון לפי מספר קופה (FUND_ID) או שם…">
+    <div class="fund-list" id="fund-list"></div>
+    <div class="selected-funds" id="selected-funds"></div>
+  </div>
+
+  <div class="card disabled" id="period-card">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-3px; margin-left:6px; color:var(--harel-blue-soft);">
+        <rect x="3.5" y="5" width="17" height="16" rx="1.8" stroke-linejoin="round"/>
+        <path d="M3.5 9.5h17" stroke-linecap="round"/>
+        <path d="M8 3v3.4M16 3v3.4" stroke-linecap="round"/>
+      </svg>
+      3. בחירת תקופה
+    </h2>
+
+    <div class="period-mode-row" style="display:flex; gap:16px; margin-bottom:16px; font-size:13px;">
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+        <input type="radio" name="period-mode" value="custom" id="mode-custom">
+        בחירה מותאמת
+      </label>
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+        <input type="radio" name="period-mode" value="yearsback" id="mode-yearsback" checked>
+        מספר שנים אחורה
+      </label>
+    </div>
+
+    <div id="custom-period-section" class="period-grid" style="display:none;">
+      <div class="period-col">
+        <label class="title">מתקופה (כולל)</label>
+        <div class="period-row">
+          <select id="from-year"></select>
+          <select id="from-month"></select>
+        </div>
+      </div>
+      <div class="period-col">
+        <label class="title">עד תקופה (כולל)</label>
+        <div class="period-row">
+          <select id="to-year"></select>
+          <select id="to-month"></select>
+        </div>
+      </div>
+    </div>
+
+    <div id="yearsback-period-section">
+      <div class="period-col">
+        <label class="title">מספר שנים אחורה מהתקופה האחרונה הזמינה</label>
+        <select id="years-back-select"></select>
+      </div>
+      <div class="hint" id="yearsback-range-hint" style="margin-top:10px; margin-bottom:0;"></div>
+    </div>
+  </div>
+
+  <div class="card disabled" id="generate-card">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-3px; margin-left:6px; color:var(--harel-blue-soft);">
+        <path d="M3.5 20.5h17" stroke-linecap="round"/>
+        <path d="M4.5 16.5l4.5-5 3.5 3 6-7.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14.5 6.5h4.5v4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      4. יצירת הגרף
+    </h2>
+    <button class="btn primary" id="generate-btn" onclick="generateChart()" disabled>חשב והצג תשואה מצטברת</button>
+    <div class="status-line" id="status-line"></div>
+  </div>
+
+  <div class="card" id="results-card" style="display:none;">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-3px; margin-left:6px; color:var(--harel-blue-soft);">
+        <path d="M7 4h10v5a5 5 0 0 1-10 0V4z" stroke-linejoin="round"/>
+        <path d="M7 5H4.5a1 1 0 0 0-1 1.2c.4 2 1.7 3.3 3.5 3.6M17 5h2.5a1 1 0 0 1 1 1.2c-.4 2-1.7 3.3-3.5 3.6" stroke-linecap="round"/>
+        <path d="M12 14v3M9 20.5h6M10 17.5h4v3h-4z" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      תשואה מצטברת לאורך התקופה
+    </h2>
+    <div class="hint">לחץ או גרור על הגרף כדי לראות את התשואה המצטברת בכל חודש.</div>
+    <div class="chart-wrap">
+      <canvas id="chart" style="width:100%; height:100%;"></canvas>
+      <div id="chart-tooltip" class="chart-tooltip"></div>
+    </div>
+    <div id="legend-wrap" style="display:flex; gap:16px; flex-wrap:wrap; margin-top:12px;"></div>
+    <div id="summary-wrap"></div>
+  </div>
+
+  <div class="card" id="worth-card" style="display:none;">
+    <button class="worth-toggle" id="worth-toggle" aria-expanded="false">
+      <span class="worth-toggle-label">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-3px; margin-left:6px; color:var(--harel-green);">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M9.2 14.4c.8.9 1.8 1.4 2.9 1.4 1.6 0 2.7-.8 2.7-2 0-1.3-1-1.8-2.7-2.2-1.6-.4-2.6-.9-2.6-2.1 0-1.1 1-1.9 2.5-1.9 1 0 1.9.4 2.6 1.2" stroke-linecap="round"/>
+          <path d="M12 6.2v1.3M12 16v1.3" stroke-linecap="round"/>
+        </svg>
+        כמה זה שווה
+      </span>
+      <svg class="worth-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <div class="worth-body" id="worth-body">
+      <div class="hint" style="margin-top:14px;">הזן סכום השקעה חד-פעמי בתחילת התקופה, ונחשב כמה הוא היה שווה בסופה בכל אחד מהמסלולים שנבחרו.</div>
+      <div class="worth-input-row">
+        <input type="text" id="worth-amount" inputmode="numeric" placeholder="סכום השקעה בש״ח (למשל 10,000)">
+        <button class="btn primary" id="worth-calc-btn">חשב</button>
+      </div>
+      <div id="worth-results"></div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+const resources = [
+  { id: "91c849ed-ddc4-472b-bd09-0f5486cea35c", label: "מאגר 1" },
+  { id: "2016d770-f094-4a2e-983e-797c26479720", label: "מאגר 2" },
+  { id: "a30dcbea-a1d2-482c-ae29-8f781f5025fb", label: "מאגר 3" }
+];
+
+const FUND_FIELD = "FUND_NAME";
+const FUND_ID_FIELD = "FUND_ID";
+const PERIOD_FIELD = "REPORT_PERIOD";
+const YIELD_FIELD = "MONTHLY_YIELD";
+const CLASS_FIELD = "FUND_CLASSIFICATION";
+const SPEC_FIELD = "SPECIALIZATION";
+const SUBSPEC_FIELD = "SUB_SPECIALIZATION";
+const TARGET_POP_FIELD = "TARGET_POPULATION";
+const CONTROLLING_CORP_FIELD = "CONTROLLING_CORPORATION";
+const INTERNAL_TRANSFERS_FIELD = "INTERNAL_TRANSFERS";
+const ASSETS_FIELD = "TOTAL_ASSETS";
+const YTD_FIELD = "YEAR_TO_DATE_YIELD";
+const TRAIL3_FIELD = "YIELD_TRAILING_3_YRS";
+const TRAIL5_FIELD = "YIELD_TRAILING_5_YRS";
+const COLORS = ["#1e5aa8", "#4caf6b", "#f5a623", "#d4a955", "#8a6fd6"];
+
+let allRecords = [];       // cached full dataset: [{ [FUND_ID_FIELD], [FUND_FIELD], [PERIOD_FIELD], [YIELD_FIELD], __periodParsed }]
+let allFundIds = [];       // sorted list of FUND_ID values (as strings)
+let fundIdToName = new Map();        // FUND_ID -> FUND_NAME (for display)
+let fundClassifications = new Map(); // FUND_ID -> Set(classification values)
+let fundSpecializations = new Map(); // FUND_ID -> Set(specialization values)
+let fundSubSpecializations = new Map(); // FUND_ID -> Set(sub-specialization values)
+let fundTargetPopulations = new Map(); // FUND_ID -> Set(target population values)
+let fundControllingCorps = new Map(); // FUND_ID -> Set(controlling corporation values)
+let fundIdToAssets = new Map();      // FUND_ID -> TOTAL_ASSETS value at latest available period (for sorting)
+let fundIdToLatestRecord = new Map(); // FUND_ID -> the raw record at the most recent reported period for that fund
+let selectedFunds = [];    // array of FUND_ID (strings)
+let periodEntries = [];    // distinct parsed periods, sorted chronologically
+let lastResults = null;    // { periodLabel, funds: [{label, color, totalReturnPct}] } for the worth section
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+async function fetchDatastore(resourceId, params, timeoutMs=20000, retries=3){
+  const qs = Object.entries(params).map(([k,v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+  const url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${resourceId}&${qs}`;
+  for(let attempt = 0; attempt < retries; attempt++){
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try{
+      const resp = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
+      if(!resp.ok) continue;
+      const data = await resp.json();
+      if(!data.success) continue;
+      return data;
+    }catch(e){
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+function parsePeriod(raw){
+  const s = String(raw).trim();
+  let m;
+  if((m = s.match(/^(\d{4})[-\/]?(\d{1,2})$/))) return { year: parseInt(m[1],10), month: parseInt(m[2],10) };
+  if((m = s.match(/^(\d{1,2})[-\/](\d{4})$/))) return { year: parseInt(m[2],10), month: parseInt(m[1],10) };
+  if((m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/))) return { year: parseInt(m[3],10), month: parseInt(m[2],10) };
+  if((m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/))) return { year: parseInt(m[1],10), month: parseInt(m[2],10) };
+  return null;
+}
+
+// ---------- Load the FULL dataset once, paginated, in parallel across the 3 resources ----------
+async function loadAllRecords(){
+  const banner = document.getElementById('load-banner'); // may be null; overlay handles user-facing status
+  const fieldsParam = `${FUND_FIELD},${FUND_ID_FIELD},${PERIOD_FIELD},${YIELD_FIELD},${CLASS_FIELD},${SPEC_FIELD},${SUBSPEC_FIELD},${TARGET_POP_FIELD},${CONTROLLING_CORP_FIELD},${ASSETS_FIELD},${YTD_FIELD},${TRAIL3_FIELD},${TRAIL5_FIELD},${INTERNAL_TRANSFERS_FIELD}`;
+  let combined = [];
+  const errors = [];
+  let loadedCount = 0;
+  let unparsedCount = 0;
+  const unparsedSamples = [];
+
+  // lightweight upfront calls just to learn total record counts (for percentage display)
+  const totals = await Promise.all(resources.map(async (res) => {
+    const data = await fetchDatastore(res.id, { limit: 0 });
+    return data ? (data.result.total || 0) : 0;
+  }));
+  const totalAll = totals.reduce((a,b) => a+b, 0);
+
+  const updateBanner = () => {
+    const pct = totalAll ? Math.min(100, Math.round((loadedCount / totalAll) * 100)) : 0;
+    const label = `${pct}%`;
+    if(banner) banner.innerHTML = `<span class="spinner"></span> טוען נתונים… ${pct}%`;
+    const overlayText = document.getElementById('loading-text');
+    if(overlayText) overlayText.textContent = label;
+  };
+  updateBanner();
+
+  async function fetchResourceRecords(res, pageSize){
+    let localCombined = [];
+    let reportedTotal = null;
+    let offset = 0;
+    const maxPages = 40; // safety cap, independent of page size
+    for(let page = 0; page < maxPages; page++){
+      const data = await fetchDatastore(res.id, { limit: pageSize, offset, sort: '_id' });
+      if(!data){
+        errors.push(`${res.label}: בקשה נכשלה ב-offset ${offset} (page size ${pageSize})`);
+        break;
+      }
+      if(reportedTotal === null) reportedTotal = data.result.total ?? null;
+      const records = data.result.records || [];
+      localCombined = localCombined.concat(records);
+      loadedCount += records.length;
+      updateBanner();
+      if(records.length < pageSize) break;
+      offset += pageSize;
+    }
+    return { records: localCombined, reportedTotal };
+  }
+
+  const integrityWarnings = [];
+
+  await Promise.all(resources.map(async (res) => {
+    let { records, reportedTotal } = await fetchResourceRecords(res, 5000);
+
+    // integrity check: does what we fetched match what the API itself reports as the total?
+    if(reportedTotal !== null && records.length < reportedTotal){
+      const shortfall = reportedTotal - records.length;
+      integrityWarnings.push(`${res.label}: שליפה ראשונה החזירה ${records.length.toLocaleString('he-IL')} מתוך ${reportedTotal.toLocaleString('he-IL')} (חסר ${shortfall.toLocaleString('he-IL')}).`);
+    }
+
+    records.forEach(r => {
+      const parsed = parsePeriod(r[PERIOD_FIELD]);
+      if(parsed){
+        combined.push({
+          [FUND_FIELD]: r[FUND_FIELD],
+          [FUND_ID_FIELD]: r[FUND_ID_FIELD],
+          [PERIOD_FIELD]: String(r[PERIOD_FIELD]),
+          [YIELD_FIELD]: r[YIELD_FIELD],
+          [CLASS_FIELD]: r[CLASS_FIELD],
+          [SPEC_FIELD]: r[SPEC_FIELD],
+          [SUBSPEC_FIELD]: r[SUBSPEC_FIELD],
+          [TARGET_POP_FIELD]: r[TARGET_POP_FIELD],
+          [CONTROLLING_CORP_FIELD]: r[CONTROLLING_CORP_FIELD],
+          [INTERNAL_TRANSFERS_FIELD]: r[INTERNAL_TRANSFERS_FIELD],
+          [ASSETS_FIELD]: r[ASSETS_FIELD],
+          [YTD_FIELD]: r[YTD_FIELD],
+          [TRAIL3_FIELD]: r[TRAIL3_FIELD],
+          [TRAIL5_FIELD]: r[TRAIL5_FIELD],
+          __y: parsed.year,
+          __m: parsed.month
+        });
+      }else{
+        unparsedCount++;
+        if(unparsedSamples.length < 5) unparsedSamples.push(String(r[PERIOD_FIELD]));
+      }
+    });
+  }));
+
+  allRecords = combined;
+
+  if(!allRecords.length){
+    document.getElementById('loading-overlay').classList.add('hidden');
+    document.getElementById('landing-view').classList.remove('hidden-view');
+    const errText = `לא הצלחתי לטעון נתונים משום מאגר.${errors.length ? '<br>' + errors.map(escapeHtml).join('<br>') : ''}
+      <button class="btn" onclick="location.reload()" style="margin-right:10px;">רענן</button>`;
+    if(banner){
+      banner.className = 'load-banner err';
+      banner.innerHTML = errText;
+    }else{
+      const box = document.createElement('div');
+      box.className = 'err-box';
+      box.style.margin = '0 24px 18px';
+      box.innerHTML = errText;
+      document.querySelector('#landing-view main').prepend(box);
+    }
+    return;
+  }
+
+  if(banner){
+    banner.className = 'load-banner ok';
+    banner.innerHTML = `נטענו ${allRecords.length.toLocaleString('he-IL')} רשומות משלושת המאגרים ✓${errors.length ? ' (עם אזהרות: ' + errors.map(escapeHtml).join(' · ') + ')' : ''}${unparsedCount ? `<br>⚠ ${unparsedCount} רשומות נפסלו כי תאריך התקופה שלהן לא זוהה (דוגמאות: ${unparsedSamples.map(escapeHtml).join(', ')})` : ''}`;
+  }
+  if(unparsedCount || errors.length || integrityWarnings.length){
+    const box = document.createElement('div');
+    box.className = 'err-box';
+    box.style.margin = '0 0 18px';
+    box.innerHTML = `${integrityWarnings.length ? '<b>בדיקת שלמות נתונים:</b><br>' + integrityWarnings.map(escapeHtml).join('<br>') + '<br><br>' : ''}${errors.length ? errors.map(escapeHtml).join('<br>') + '<br>' : ''}${unparsedCount ? `⚠ ${unparsedCount.toLocaleString('he-IL')} רשומות נפסלו כי תאריך התקופה (REPORT_PERIOD) שלהן לא זוהה. דוגמאות לערכים שלא זוהו: ${unparsedSamples.map(escapeHtml).join(', ')}` : ''}`;
+    const main = document.querySelector('#landing-view main');
+    if(main) main.prepend(box);
+  }
+  document.getElementById('loading-overlay').classList.add('hidden');
+  document.getElementById('landing-view').classList.remove('hidden-view');
+
+  buildFundNames();
+  buildPeriods();
+
+  document.getElementById('classification-card').classList.remove('disabled');
+  document.getElementById('fund-card').classList.remove('disabled');
+  document.getElementById('period-card').classList.remove('disabled');
+  document.getElementById('generate-card').classList.remove('disabled');
+  updateGenerateBtn();
+}
+
+// ---------- Derive fund IDs + names + classifications locally from cached data ----------
+function getLatestFieldValue(fundId, field){
+  const rec = fundIdToLatestRecord.get(fundId);
+  if(!rec) return null;
+  const v = rec[field];
+  if(v === null || v === undefined || v === '') return null;
+  const n = parseFloat(String(v).replace(/,/g, ''));
+  return isNaN(n) ? null : n;
+}
+
+function buildFundNames(){
+  const idSet = new Set();
+  fundIdToName = new Map();
+  fundClassifications = new Map();
+  fundSpecializations = new Map();
+  fundSubSpecializations = new Map();
+  fundTargetPopulations = new Map();
+  fundControllingCorps = new Map();
+  fundIdToAssets = new Map();
+  fundIdToLatestRecord = new Map();
+  const classSet = new Set();
+  const specSet = new Set();
+  const fundLatestPeriodKey = new Map(); // FUND_ID -> latest __y*12+__m seen (for picking latest TOTAL_ASSETS)
+  const fundLatestRecordKey = new Map(); // FUND_ID -> latest __y*12+__m seen for the full-record snapshot
+
+  allRecords.forEach(r => {
+    const id = r[FUND_ID_FIELD];
+    if(id === null || id === undefined || id === '') return;
+    const idStr = String(id);
+    idSet.add(idStr);
+    if(!fundIdToName.has(idStr) && r[FUND_FIELD]) fundIdToName.set(idStr, String(r[FUND_FIELD]));
+
+    const cls = r[CLASS_FIELD];
+    if(cls !== null && cls !== undefined && cls !== ''){
+      const clsStr = String(cls);
+      classSet.add(clsStr);
+      if(!fundClassifications.has(idStr)) fundClassifications.set(idStr, new Set());
+      fundClassifications.get(idStr).add(clsStr);
+    }
+
+    const spec = r[SPEC_FIELD];
+    if(spec !== null && spec !== undefined && spec !== ''){
+      const specStr = String(spec);
+      specSet.add(specStr);
+      if(!fundSpecializations.has(idStr)) fundSpecializations.set(idStr, new Set());
+      fundSpecializations.get(idStr).add(specStr);
+    }
+
+    const subSpec = r[SUBSPEC_FIELD];
+    if(subSpec !== null && subSpec !== undefined && subSpec !== ''){
+      const subSpecStr = String(subSpec);
+      if(!fundSubSpecializations.has(idStr)) fundSubSpecializations.set(idStr, new Set());
+      fundSubSpecializations.get(idStr).add(subSpecStr);
+    }
+
+    const targetPop = r[TARGET_POP_FIELD];
+    if(targetPop !== null && targetPop !== undefined && targetPop !== ''){
+      const targetPopStr = String(targetPop);
+      if(!fundTargetPopulations.has(idStr)) fundTargetPopulations.set(idStr, new Set());
+      fundTargetPopulations.get(idStr).add(targetPopStr);
+    }
+
+    const corp = r[CONTROLLING_CORP_FIELD];
+    if(corp !== null && corp !== undefined && corp !== ''){
+      const corpStr = String(corp);
+      if(!fundControllingCorps.has(idStr)) fundControllingCorps.set(idStr, new Set());
+      fundControllingCorps.get(idStr).add(corpStr);
+    }
+
+    const assetsRaw = r[ASSETS_FIELD];
+    if(assetsRaw !== null && assetsRaw !== undefined && assetsRaw !== ''){
+      const assetsNum = parseFloat(String(assetsRaw).replace(/,/g, ''));
+      if(!isNaN(assetsNum)){
+        const periodKey = r.__y * 12 + r.__m;
+        const prevKey = fundLatestPeriodKey.get(idStr);
+        if(prevKey === undefined || periodKey >= prevKey){
+          fundLatestPeriodKey.set(idStr, periodKey);
+          fundIdToAssets.set(idStr, assetsNum);
+        }
+      }
+    }
+
+    // keep the full record from the most recent reported period per fund (used by the newsletter table)
+    const recordKey = r.__y * 12 + r.__m;
+    const prevRecordKey = fundLatestRecordKey.get(idStr);
+    if(prevRecordKey === undefined || recordKey >= prevRecordKey){
+      fundLatestRecordKey.set(idStr, recordKey);
+      fundIdToLatestRecord.set(idStr, r);
+    }
+  });
+
+  allFundIds = Array.from(idSet).sort((a,b) => {
+    const assetsA = fundIdToAssets.has(a) ? fundIdToAssets.get(a) : -Infinity;
+    const assetsB = fundIdToAssets.has(b) ? fundIdToAssets.get(b) : -Infinity;
+    if(assetsB !== assetsA) return assetsB - assetsA; // גדול לקטן
+    return (parseInt(a,10)||0) - (parseInt(b,10)||0);
+  });
+
+  const classSelect = document.getElementById('classification-select');
+  const classOptions = Array.from(classSet).sort((a,b) => a.localeCompare(b, 'he'))
+    .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  classSelect.innerHTML = `<option value="">כל הסוגים</option>${classOptions}`;
+  classSelect.addEventListener('change', () => renderFundList(document.getElementById('fund-search').value));
+
+  const specSelect = document.getElementById('specialization-select');
+  const specOptions = Array.from(specSet).sort((a,b) => a.localeCompare(b, 'he'))
+    .map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  specSelect.innerHTML = `<option value="">כל ההתמחויות</option>${specOptions}`;
+  specSelect.addEventListener('change', () => renderFundList(document.getElementById('fund-search').value));
+
+  renderFundList();
+}
+
+function renderFundList(filterText=''){
+  const listEl = document.getElementById('fund-list');
+  if(!allFundIds.length){
+    listEl.innerHTML = `<div class="empty">לא נמצאו מספרי קופה בנתונים.</div>`;
+    return;
+  }
+  const q = filterText.trim().toLowerCase();
+  const selectedClass = document.getElementById('classification-select').value;
+  const selectedSpec = document.getElementById('specialization-select').value;
+
+  let filtered = allFundIds;
+  if(selectedClass){
+    filtered = filtered.filter(id => {
+      const classes = fundClassifications.get(id);
+      return classes && classes.has(selectedClass);
+    });
+  }
+  if(selectedSpec){
+    filtered = filtered.filter(id => {
+      const specs = fundSpecializations.get(id);
+      return specs && specs.has(selectedSpec);
+    });
+  }
+  if(q){
+    filtered = filtered.filter(id => id.includes(q) || (fundIdToName.get(id) || '').toLowerCase().includes(q));
+  }
+
+  listEl.innerHTML = filtered.slice(0, 400).map((id, idx) => {
+    const checked = selectedFunds.includes(id);
+    const disabled = !checked && selectedFunds.length >= 5;
+    const name = fundIdToName.get(id) || '';
+    const assets = fundIdToAssets.get(id);
+    const assetsLabel = (assets !== undefined) ? ` · ${Math.round(assets).toLocaleString('he-IL')} ₪` : '';
+    return `
+      <label class="fund-item ${disabled ? 'disabled' : ''}">
+        <input type="checkbox" data-fund-idx="${idx}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+        <span><b style="color:var(--harel-blue-soft); font-family:'Assistant',sans-serif;">${escapeHtml(id)}</b> — ${escapeHtml(name)}${assetsLabel}</span>
+      </label>
+    `;
+  }).join('') || `<div class="empty">אין קופות תואמות לחיפוש.</div>`;
+
+  // event delegation avoids escaping issues with quotes/apostrophes in fund names
+  listEl.querySelectorAll('input[data-fund-idx]').forEach((input, position) => {
+    input.addEventListener('change', () => {
+      toggleFund(filtered[position], input.checked);
+    });
+  });
+}
+
+function toggleFund(id, checked){
+  if(checked){
+    if(selectedFunds.length >= 5) return;
+    selectedFunds.push(id);
+  }else{
+    selectedFunds = selectedFunds.filter(f => f !== id);
+  }
+  renderSelectedFunds();
+  renderFundList(document.getElementById('fund-search').value);
+  updateGenerateBtn();
+}
+
+function renderSelectedFunds(){
+  const wrap = document.getElementById('selected-funds');
+  wrap.innerHTML = selectedFunds.map((id, i) => `
+    <div class="chip">
+      <span class="swatch" style="background:${COLORS[i % COLORS.length]}"></span>
+      <b>${escapeHtml(id)}</b> — ${escapeHtml(fundIdToName.get(id) || '')}
+      <button data-remove-idx="${i}" title="הסר">✕</button>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('button[data-remove-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-remove-idx'), 10);
+      toggleFund(selectedFunds[idx], false);
+    });
+  });
+}
+
+document.getElementById('fund-search').addEventListener('input', (e) => renderFundList(e.target.value));
+
+// ---------- Derive periods locally from cached data ----------
+const MONTH_NAMES = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+
+function buildPeriods(){
+  const map = new Map();
+  allRecords.forEach(r => {
+    const key = `${r.__y}-${r.__m}`;
+    if(!map.has(key)) map.set(key, { raw: r[PERIOD_FIELD], year: r.__y, month: r.__m });
+  });
+  periodEntries = Array.from(map.values()).sort((a,b) => (a.year*12+a.month) - (b.year*12+b.month));
+
+  if(!periodEntries.length) return;
+
+  const years = Array.from(new Set(periodEntries.map(p => p.year))).sort((a,b) => a-b);
+  const yearOptions = years.map(y => `<option value="${y}">${y}</option>`).join('');
+  const monthOptions = MONTH_NAMES.map((name, idx) => `<option value="${idx+1}">${idx+1} - ${name}</option>`).join('');
+
+  ['from-year','to-year'].forEach(id => document.getElementById(id).innerHTML = yearOptions);
+  ['from-month','to-month'].forEach(id => document.getElementById(id).innerHTML = monthOptions);
+
+  const first = periodEntries[0];
+  const last = periodEntries[periodEntries.length - 1];
+  document.getElementById('from-year').value = first.year;
+  document.getElementById('from-month').value = first.month;
+  document.getElementById('to-year').value = last.year;
+  document.getElementById('to-month').value = last.month;
+
+  ['from-year','from-month','to-year','to-month'].forEach(id =>
+    document.getElementById(id).addEventListener('change', updateGenerateBtn)
+  );
+
+  // years-back mode setup
+  const maxYearsSpan = Math.ceil(((last.year*12+last.month) - (first.year*12+first.month)) / 12) || 1;
+  const ybSelect = document.getElementById('years-back-select');
+  const yearOptionsBack = [];
+  for(let y = 1; y <= maxYearsSpan; y++) yearOptionsBack.push(y);
+  ybSelect.innerHTML = yearOptionsBack.map(y => `<option value="${y}">${y} ${y === 1 ? 'שנה אחרונה' : 'שנים אחרונות'}</option>`).join('');
+  ybSelect.value = 1; // default: 1 year back
+  ybSelect.addEventListener('change', () => { updateYearsBackHint(); updateGenerateBtn(); });
+  updateYearsBackHint();
+
+  document.querySelectorAll('input[name="period-mode"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const isCustom = document.getElementById('mode-custom').checked;
+      document.getElementById('custom-period-section').style.display = isCustom ? 'flex' : 'none';
+      document.getElementById('yearsback-period-section').style.display = isCustom ? 'none' : 'block';
+      updateGenerateBtn();
+    });
+  });
+}
+
+function updateYearsBackHint(){
+  if(!periodEntries.length) return;
+  const years = parseInt(document.getElementById('years-back-select').value, 10);
+  const last = periodEntries[periodEntries.length - 1];
+  const lastKey = last.year*12 + last.month;
+  const fromKey = lastKey - years*12 + 1;
+  const first = periodEntries[0];
+  const clampedFromKey = Math.max(fromKey, first.year*12 + first.month);
+  const fy = Math.floor((clampedFromKey-1)/12), fm = ((clampedFromKey-1) % 12) + 1;
+  document.getElementById('yearsback-range-hint').textContent =
+    `טווח בפועל: ${String(fm).padStart(2,'0')}/${fy} עד ${String(last.month).padStart(2,'0')}/${last.year}`;
+}
+
+function getSelectedRange(){
+  const isCustom = document.getElementById('mode-custom').checked;
+  if(!isCustom){
+    const years = parseInt(document.getElementById('years-back-select').value, 10);
+    const last = periodEntries[periodEntries.length - 1];
+    const first = periodEntries[0];
+    const lastKey = last.year*12 + last.month;
+    const rawFromKey = lastKey - years*12 + 1;
+    const fromKey = Math.max(rawFromKey, first.year*12 + first.month);
+    return { fromKey, toKey: lastKey };
+  }
+  const fy = parseInt(document.getElementById('from-year').value, 10);
+  const fm = parseInt(document.getElementById('from-month').value, 10);
+  const ty = parseInt(document.getElementById('to-year').value, 10);
+  const tm = parseInt(document.getElementById('to-month').value, 10);
+  return { fromKey: fy*12+fm, toKey: ty*12+tm };
+}
+
+function updateGenerateBtn(){
+  const btn = document.getElementById('generate-btn');
+  const statusLine = document.getElementById('status-line');
+  if(!allRecords.length){ btn.disabled = true; return; }
+  if(!selectedFunds.length){
+    btn.disabled = true;
+    statusLine.className = 'status-line';
+    statusLine.textContent = 'בחר לפחות קופה אחת.';
+    return;
+  }
+  const { fromKey, toKey } = getSelectedRange();
+  if(fromKey > toKey){
+    btn.disabled = true;
+    statusLine.className = 'status-line err';
+    statusLine.textContent = 'תקופת "מ" חייבת להיות לפני או שווה לתקופת "עד".';
+    return;
+  }
+  btn.disabled = false;
+  statusLine.className = 'status-line';
+  const fLabel = `${String(((fromKey-1)%12)+1).padStart(2,'0')}/${Math.floor((fromKey-1)/12)}`;
+  const tLabel = `${String(((toKey-1)%12)+1).padStart(2,'0')}/${Math.floor((toKey-1)/12)}`;
+  statusLine.textContent = `${selectedFunds.length} קופות נבחרו · טווח: ${fLabel} עד ${tLabel}`;
+}
+
+// ---------- Compute + render (fully client-side, no network calls) ----------
+function generateChart(){
+  const statusLine = document.getElementById('status-line');
+  try{
+    runGenerateChart(statusLine);
+  }catch(err){
+    statusLine.className = 'status-line err';
+    statusLine.textContent = 'שגיאה בחישוב: ' + err.message;
+  }
+}
+
+function runGenerateChart(statusLine){
+  const { fromKey, toKey } = getSelectedRange();
+
+  const relevantPeriods = periodEntries
+    .filter(p => (p.year*12+p.month) >= fromKey && (p.year*12+p.month) <= toKey)
+    .sort((a,b) => (a.year*12+a.month) - (b.year*12+b.month));
+
+  if(!relevantPeriods.length){
+    statusLine.className = 'status-line err';
+    statusLine.textContent = 'לא נמצאו תקופות זמינות בטווח שנבחר.';
+    return;
+  }
+
+  // index records by fund ID for fast lookup
+  const byFund = new Map();
+  allRecords.forEach(r => {
+    const fid = r[FUND_ID_FIELD];
+    if(fid === null || fid === undefined || fid === '') return;
+    const fidStr = String(fid);
+    if(!byFund.has(fidStr)) byFund.set(fidStr, new Map());
+    byFund.get(fidStr).set(`${r.__y}-${r.__m}`, r);
+  });
+
+  const labels = relevantPeriods.map(p => `${String(p.month).padStart(2,'0')}/${p.year}`);
+  const datasets = [];
+  const summaryRows = [];
+
+  selectedFunds.forEach((fundId, i) => {
+    const fundName = fundIdToName.get(fundId) || '';
+    const displayLabel = `${fundName} (${fundId})`;
+    const periodMap = byFund.get(fundId) || new Map();
+
+    // find which of the relevant periods actually have a usable yield value for this fund
+    const activeIdx = [];
+    relevantPeriods.forEach((p, idx) => {
+      const rec = periodMap.get(`${p.year}-${p.month}`);
+      const y = rec ? rec[YIELD_FIELD] : null;
+      if(y !== null && y !== undefined && y !== '' && !isNaN(parseFloat(y))) activeIdx.push(idx);
+    });
+
+    if(!activeIdx.length){
+      // fund has no data at all within the selected period — skip the line entirely
+      summaryRows.push({
+        fundName: displayLabel,
+        totalReturn: null,
+        note: 'אין נתונים לקופה זו בטווח התקופה שנבחרה — הקופה לא הוצגה בגרף.'
+      });
+      return;
+    }
+
+    const firstIdx = activeIdx[0];
+    const lastIdx = activeIdx[activeIdx.length - 1];
+
+    let cumulative = 1;
+    const dataPoints = new Array(relevantPeriods.length).fill(null);
+
+    for(let idx = firstIdx; idx <= lastIdx; idx++){
+      const p = relevantPeriods[idx];
+      const rec = periodMap.get(`${p.year}-${p.month}`);
+      const yieldRaw = rec ? rec[YIELD_FIELD] : null;
+      if(yieldRaw !== null && yieldRaw !== undefined && yieldRaw !== ''){
+        const yieldVal = parseFloat(yieldRaw);
+        if(!isNaN(yieldVal)){
+          cumulative = cumulative * (1 + yieldVal / 100);
+        }
+      }
+      dataPoints[idx] = Number(((cumulative - 1) * 100).toFixed(4));
+    }
+
+    datasets.push({
+      label: displayLabel,
+      data: dataPoints,
+      color: COLORS[i % COLORS.length]
+    });
+
+    let note = null;
+    if(firstIdx > 0 || lastIdx < relevantPeriods.length - 1){
+      const activeFromLabel = `${String(relevantPeriods[firstIdx].month).padStart(2,'0')}/${relevantPeriods[firstIdx].year}`;
+      const activeToLabel = `${String(relevantPeriods[lastIdx].month).padStart(2,'0')}/${relevantPeriods[lastIdx].year}`;
+      note = `לקופה זו יש נתונים רק בטווח ${activeFromLabel}–${activeToLabel} — יתר התקופה שנבחרה אינה רלוונטית לקופה זו ולא מוצגת.`;
+    }
+
+    summaryRows.push({
+      fundName: displayLabel,
+      totalReturn: dataPoints[lastIdx],
+      note
+    });
+  });
+
+  renderSummary(summaryRows, relevantPeriods);
+
+  if(!datasets.length){
+    document.getElementById('results-card').style.display = 'block';
+    document.getElementById('chart').getContext('2d').clearRect(0,0,9999,9999);
+    document.getElementById('legend-wrap').innerHTML = '';
+    document.getElementById('worth-card').style.display = 'none';
+    statusLine.className = 'status-line err';
+    statusLine.textContent = 'לאף אחת מהקופות שנבחרו אין נתונים בטווח התקופה שנבחרה. ראה הערות בטבלה למטה.';
+    return;
+  }
+
+  renderChart(labels, datasets);
+
+  // make the results available to the "how much is it worth" section
+  lastResults = {
+    periodLabel: `${labels[0]}–${labels[labels.length - 1]}`,
+    funds: datasets.map(ds => {
+      const finalValue = [...ds.data].reverse().find(v => v !== null && v !== undefined);
+      return { label: ds.label, color: ds.color, totalReturnPct: finalValue };
+    }).filter(f => f.totalReturnPct !== null && f.totalReturnPct !== undefined)
+  };
+  document.getElementById('worth-card').style.display = 'block';
+  document.getElementById('worth-results').innerHTML = '';
+
+  statusLine.className = 'status-line ok';
+  statusLine.textContent = 'החישוב הושלם.';
+}
+
+function renderChart(labels, datasets){
+  document.getElementById('results-card').style.display = 'block';
+  const canvas = document.getElementById('chart');
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = wrap.clientWidth;
+  const cssH = wrap.clientHeight;
+  canvas.width = cssW * dpr;
+  canvas.height = cssH * dpr;
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const padding = { top: 16, right: 16, bottom: 34, left: 56 };
+  const plotW = cssW - padding.left - padding.right;
+  const plotH = cssH - padding.top - padding.bottom;
+
+  let minY = 0, maxY = 0;
+  datasets.forEach(ds => ds.data.forEach(v => { if(v === null) return; if(v < minY) minY = v; if(v > maxY) maxY = v; }));
+  if(minY === maxY){ minY -= 1; maxY += 1; }
+  const yRange = maxY - minY;
+  const yPad = yRange * 0.08 || 1;
+  minY -= yPad; maxY += yPad;
+
+  const xForIndex = (i) => padding.left + (labels.length <= 1 ? 0 : (i / (labels.length - 1)) * plotW);
+  const yForValue = (v) => padding.top + plotH - ((v - minY) / (maxY - minY)) * plotH;
+
+  function drawStatic(){
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.strokeStyle = 'rgba(21,41,67,0.08)';
+    ctx.fillStyle = '#5c7089';
+    ctx.font = '11px Assistant, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const ySteps = 5;
+    for(let s = 0; s <= ySteps; s++){
+      const v = minY + (s / ySteps) * (maxY - minY);
+      const y = yForValue(v);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y);
+      ctx.lineTo(padding.left + plotW, y);
+      ctx.stroke();
+      ctx.fillText(v.toFixed(1) + '%', padding.left - 8, y);
+    }
+    if(minY < 0 && maxY > 0){
+      ctx.strokeStyle = 'rgba(30,90,168,0.3)';
+      const y0 = yForValue(0);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y0);
+      ctx.lineTo(padding.left + plotW, y0);
+      ctx.stroke();
+    }
+    // x-axis: only start and end dates
+    ctx.fillStyle = '#5c7089';
+    ctx.textBaseline = 'top';
+    if(labels.length){
+      ctx.textAlign = 'left';
+      ctx.fillText(labels[0], xForIndex(0), padding.top + plotH + 10);
+      ctx.textAlign = 'right';
+      ctx.fillText(labels[labels.length - 1], xForIndex(labels.length - 1), padding.top + plotH + 10);
+    }
+  }
+
+  function drawSeries(revealCount, showEndLabels){
+    const usedLabelYs = [];
+    datasets.forEach(ds => {
+      ctx.strokeStyle = ds.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let started = false;
+      let lastPoint = null;
+      for(let i = 0; i < Math.min(revealCount, ds.data.length); i++){
+        const v = ds.data[i];
+        if(v === null){ started = false; continue; }
+        const x = xForIndex(i);
+        const y = yForValue(v);
+        if(!started){ ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+        lastPoint = { x, y, v };
+      }
+      ctx.stroke();
+
+      if(lastPoint){
+        ctx.fillStyle = ds.color;
+        ctx.beginPath();
+        ctx.arc(lastPoint.x, lastPoint.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        if(showEndLabels){
+          let labelY = lastPoint.y;
+          // nudge label vertically to reduce overlap with previously placed labels
+          while(usedLabelYs.some(y => Math.abs(y - labelY) < 14)) labelY += 14;
+          usedLabelYs.push(labelY);
+
+          const text = `${ds.label}: ${lastPoint.v.toFixed(2)}%`;
+          ctx.font = 'bold 11px Assistant, sans-serif';
+          const textW = ctx.measureText(text).width;
+          const boxX = Math.min(lastPoint.x + 8, cssW - textW - 14);
+          ctx.fillStyle = ds.color;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, boxX, labelY);
+        }
+      }
+    });
+  }
+
+  // animate the reveal of each line, left to right
+  const duration = 1100;
+  const start = performance.now();
+  let animationDone = false;
+  function frame(now){
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
+    const revealCount = Math.max(1, Math.ceil(eased * labels.length));
+    drawStatic();
+    drawSeries(revealCount, t >= 1);
+    if(t < 1){
+      requestAnimationFrame(frame);
+    }else{
+      animationDone = true;
+    }
+  }
+  requestAnimationFrame(frame);
+
+  // ---- interactive inspection: tap/hover a point to see date + cumulative return ----
+  const tooltip = document.getElementById('chart-tooltip');
+
+  function drawHighlight(index){
+    // redraw base chart, then overlay a vertical guide + markers at the chosen month
+    drawStatic();
+    drawSeries(labels.length, false);
+
+    const x = xForIndex(index);
+    ctx.strokeStyle = 'rgba(30,90,168,0.35)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x, padding.top);
+    ctx.lineTo(x, padding.top + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    datasets.forEach(ds => {
+      const v = ds.data[index];
+      if(v === null || v === undefined) return;
+      const y = yForValue(v);
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = ds.color;
+      ctx.stroke();
+    });
+  }
+
+  function showTooltipAt(index, clientX){
+    const rows = datasets
+      .map(ds => ({ ds, v: ds.data[index] }))
+      .filter(r => r.v !== null && r.v !== undefined);
+
+    if(!rows.length){ hideTooltip(); return; }
+
+    tooltip.innerHTML =
+      `<div class="tt-date">${escapeHtml(labels[index])}</div>` +
+      rows.map(r => `
+        <div class="tt-row">
+          <span class="tt-swatch" style="background:${r.ds.color}"></span>
+          <span class="tt-val">${r.v.toFixed(2)}%</span>
+          <span>${escapeHtml(r.ds.label)}</span>
+        </div>
+      `).join('');
+
+    const x = xForIndex(index);
+    // keep the tooltip inside the chart bounds
+    const half = tooltip.offsetWidth / 2;
+    const clampedX = Math.max(half + 4, Math.min(x, cssW - half - 4));
+    tooltip.style.left = clampedX + 'px';
+    tooltip.style.top = Math.max(46, Math.min(...rows.map(r => yForValue(r.v))) - 12) + 'px';
+    tooltip.classList.add('visible');
+  }
+
+  function hideTooltip(){
+    tooltip.classList.remove('visible');
+    if(animationDone){
+      drawStatic();
+      drawSeries(labels.length, true);
+    }
+  }
+
+  function indexFromClientX(clientX){
+    const rect = canvas.getBoundingClientRect();
+    const localX = clientX - rect.left;
+    if(labels.length <= 1) return 0;
+    const ratio = (localX - padding.left) / plotW;
+    return Math.max(0, Math.min(labels.length - 1, Math.round(ratio * (labels.length - 1))));
+  }
+
+  function handlePointer(clientX){
+    if(!animationDone) return;
+    const index = indexFromClientX(clientX);
+    drawHighlight(index);
+    showTooltipAt(index, clientX);
+  }
+
+  canvas.onmousemove = (e) => handlePointer(e.clientX);
+  canvas.onmouseleave = () => hideTooltip();
+  canvas.onclick = (e) => handlePointer(e.clientX);
+  canvas.ontouchstart = (e) => {
+    if(e.touches.length) handlePointer(e.touches[0].clientX);
+  };
+  canvas.ontouchmove = (e) => {
+    if(e.touches.length){
+      e.preventDefault();
+      handlePointer(e.touches[0].clientX);
+    }
+  };
+
+  // legend
+  const legendWrap = document.getElementById('legend-wrap');
+  legendWrap.innerHTML = datasets.map(ds => `
+    <div style="display:flex; align-items:center; gap:8px; font-size:12px; font-family:'Assistant',sans-serif; color:var(--ivory);">
+      <span style="width:12px; height:12px; border-radius:3px; background:${ds.color}; display:inline-block;"></span>
+      ${escapeHtml(ds.label)}
+    </div>
+  `).join('');
+}
+
+function renderSummary(rows, relevantPeriods){
+  const wrap = document.getElementById('summary-wrap');
+  const fromLabel = `${String(relevantPeriods[0].month).padStart(2,'0')}/${relevantPeriods[0].year}`;
+  const toLabel = `${String(relevantPeriods[relevantPeriods.length-1].month).padStart(2,'0')}/${relevantPeriods[relevantPeriods.length-1].year}`;
+  wrap.innerHTML = `
+    <table class="summary">
+      <thead><tr><th>קופה</th><th>תשואה מצטברת ${fromLabel}–${toLabel}</th></tr></thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td>${escapeHtml(r.fundName)}</td>
+            <td>${r.totalReturn === null ? '—' : r.totalReturn.toFixed(2) + '%'}</td>
+          </tr>
+          ${r.note ? `<tr><td colspan="2" style="color:var(--muted); font-family:'Assistant',sans-serif; white-space:normal;">⚠ ${escapeHtml(r.note)}</td></tr>` : ''}
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+window.onerror = function(msg, url, line, col, err){
+  const overlay = document.getElementById('loading-overlay');
+  if(overlay) overlay.classList.add('hidden');
+  const box = document.createElement('div');
+  box.className = 'load-banner err';
+  box.style.margin = '0 0 12px';
+  box.textContent = 'שגיאת JavaScript: ' + msg + ' (שורה ' + line + ')';
+  const main = document.querySelector('main');
+  if(main) main.prepend(box);
+};
+
+// ---------- Animated "growth" mini-chart shown in the loading overlay ----------
+(function initLoadingChart(){
+  const canvas = document.getElementById('loading-chart');
+  if(!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = 200, cssH = 110;
+  canvas.width = cssW * dpr;
+  canvas.height = cssH * dpr;
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // realistic-looking series: net upward trend, with local ups and downs, ending near 100
+  const points = [0, 6, 3, 11, 8, 17, 12, 22, 19, 15, 24, 33, 29, 38, 34, 45, 41, 52, 47, 58,
+                   54, 63, 59, 68, 61, 72, 78, 74, 83, 79, 88, 84, 92, 89, 96, 91, 100];
+  const maxV = 100;
+  const padding = { top: 10, right: 6, bottom: 10, left: 6 };
+  const plotW = cssW - padding.left - padding.right;
+  const plotH = cssH - padding.top - padding.bottom;
+  const xForIndex = (i) => padding.left + (i / (points.length - 1)) * plotW;
+  const yForValue = (v) => padding.top + plotH - (v / maxV) * plotH;
+
+  const duration = 2200;
+  let animFrame;
+
+  function draw(now, startTime){
+    const t = ((now - startTime) % duration) / duration;
+    const revealCount = Math.max(2, Math.ceil(t * points.length));
+
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    // faint baseline grid
+    ctx.strokeStyle = 'rgba(21,41,67,0.08)';
+    ctx.lineWidth = 1;
+    for(let s = 0; s <= 3; s++){
+      const y = padding.top + (s / 3) * plotH;
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y);
+      ctx.lineTo(cssW - padding.right, y);
+      ctx.stroke();
+    }
+
+    // gradient fill under the line
+    const grad = ctx.createLinearGradient(0, padding.top, 0, padding.top + plotH);
+    grad.addColorStop(0, 'rgba(30,90,168,0.28)');
+    grad.addColorStop(1, 'rgba(30,90,168,0)');
+
+    ctx.beginPath();
+    for(let i = 0; i < revealCount; i++){
+      const x = xForIndex(i);
+      const y = yForValue(points[i]);
+      if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    const lastX = xForIndex(revealCount - 1);
+    ctx.lineTo(lastX, padding.top + plotH);
+    ctx.lineTo(xForIndex(0), padding.top + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    for(let i = 0; i < revealCount; i++){
+      const x = xForIndex(i);
+      const y = yForValue(points[i]);
+      if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#1e5aa8';
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // leading dot
+    const tipX = xForIndex(revealCount - 1);
+    const tipY = yForValue(points[revealCount - 1]);
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#f5a623';
+    ctx.fill();
+
+    animFrame = requestAnimationFrame((n) => draw(n, startTime));
+  }
+
+  requestAnimationFrame((n) => draw(n, n));
+
+  // stop the animation once the overlay is hidden, to save CPU
+  const overlay = document.getElementById('loading-overlay');
+  const observer = new MutationObserver(() => {
+    if(overlay.classList.contains('hidden') && animFrame){
+      cancelAnimationFrame(animFrame);
+      observer.disconnect();
+    }
+  });
+  observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+})();
+
+// ---------- "כמה זה שווה" section ----------
+(function initWorthSection(){
+  const toggle = document.getElementById('worth-toggle');
+  const body = document.getElementById('worth-body');
+  const calcBtn = document.getElementById('worth-calc-btn');
+  const amountInput = document.getElementById('worth-amount');
+  const resultsEl = document.getElementById('worth-results');
+  if(!toggle) return;
+
+  toggle.addEventListener('click', () => {
+    const open = body.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(open) setTimeout(() => amountInput.focus(), 250);
+  });
+
+  // keep the input readable with thousands separators while typing
+  amountInput.addEventListener('input', () => {
+    const digits = amountInput.value.replace(/[^\d]/g, '');
+    amountInput.value = digits ? Number(digits).toLocaleString('he-IL') : '';
+  });
+
+  function animateValue(el, from, to, duration, formatter){
+    const start = performance.now();
+    function step(now){
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = formatter(from + (to - from) * eased);
+      if(t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  const fmtCurrency = (n) => '₪' + Math.round(n).toLocaleString('he-IL');
+
+  function calculate(){
+    const principal = parseFloat(amountInput.value.replace(/[^\d.]/g, ''));
+
+    if(!principal || principal <= 0){
+      resultsEl.innerHTML = `<div class="worth-note" style="color:var(--err);">הזן סכום השקעה תקין.</div>`;
+      return;
+    }
+    if(!lastResults || !lastResults.funds.length){
+      resultsEl.innerHTML = `<div class="worth-note" style="color:var(--err);">יש לחשב קודם את התשואה המצטברת (שלב 4).</div>`;
+      return;
+    }
+
+    resultsEl.innerHTML = lastResults.funds.map((f, i) => `
+      <div class="worth-row">
+        <div class="worth-row-name">
+          <span class="swatch" style="background:${f.color}"></span>
+          <span>${escapeHtml(f.label)}</span>
+        </div>
+        <div class="worth-figures">
+          <span class="worth-amount" id="worth-amt-${i}">₪0</span>
+          <span class="worth-delta" id="worth-delta-${i}"></span>
+        </div>
+      </div>
+    `).join('') + `
+      <div class="worth-note">
+        מבוסס על השקעה חד-פעמית של ${fmtCurrency(principal)} בתחילת התקופה (${escapeHtml(lastResults.periodLabel)}),
+        לפי הנוסחה: סכום סופי = סכום השקעה × (1 + תשואה מצטברת). לא כולל דמי ניהול, מיסים או הפקדות שוטפות.
+      </div>
+    `;
+
+    lastResults.funds.forEach((f, i) => {
+      const finalAmount = principal * (1 + f.totalReturnPct / 100);
+      const gain = finalAmount - principal;
+      const isGain = gain >= 0;
+
+      const amtEl = document.getElementById(`worth-amt-${i}`);
+      const deltaEl = document.getElementById(`worth-delta-${i}`);
+
+      amtEl.className = 'worth-amount ' + (isGain ? 'worth-gain' : 'worth-loss');
+      deltaEl.className = 'worth-delta ' + (isGain ? 'worth-gain' : 'worth-loss');
+
+      // count the value up (or down) from the original principal to the final amount
+      animateValue(amtEl, principal, finalAmount, 1100, fmtCurrency);
+      animateValue(deltaEl, 0, gain, 1100, (n) =>
+        `${n >= 0 ? '▲ +' : '▼ -'}${fmtCurrency(Math.abs(n))} (${f.totalReturnPct >= 0 ? '+' : ''}${f.totalReturnPct.toFixed(2)}%)`
+      );
+    });
+  }
+
+  calcBtn.addEventListener('click', calculate);
+  amountInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') calculate();
+  });
+})();
+
+// register the service worker so the app works as an installable PWA
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      /* service worker is optional — the app works without it */
+    });
+  });
+}
+
+// ---------- View navigation (landing / simulator / newsletter) ----------
+const VIEWS = ['landing-view', 'simulator-view', 'newsletter-view', 'newsletter-detail-view', 'newsletter-content-view'];
+
+function showView(viewId){
+  VIEWS.forEach(id => {
+    document.getElementById(id).classList.toggle('hidden-view', id !== viewId);
+  });
+}
+
+const NEWSLETTER_TOPICS = [
+  { id: 'tagmulim-pitzuim', title: 'תגמולים ואישית לפיצויים', classification: 'תגמולים ואישית לפיצויים' },
+  { id: 'hishtalmut', title: 'קרנות השתלמות', classification: 'קרנות השתלמות' },
+  { id: 'gemel-lehashkaa', title: 'קופת גמל להשקעה', classification: 'קופת גמל להשקעה' },
+  { id: 'gemel-lehashkaa-yeled', title: 'קופת גמל להשקעה - חיסכון לילד', classification: 'קופת גמל להשקעה - חסכון לילד' },
+  { id: 'all-funds', title: 'כל הקופות', classification: null, allClasses: true }
+];
+
+function renderNewsletterTopics(){
+  const grid = document.getElementById('newsletter-topics-grid');
+  grid.innerHTML = NEWSLETTER_TOPICS.map(t => `
+    <button type="button" class="chapter-card" data-topic-id="${t.id}">
+      <div class="chapter-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="5" width="18" height="14" rx="2" stroke-linejoin="round"/>
+          <path d="M3 7l9 6 9-6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="chapter-title">${escapeHtml(t.title)}</div>
+      <div class="chapter-desc">${t.classification ? 'טבלת תשואות ותרשים תשואה מצטברת.' : 'תוכן יתווסף בהמשך.'}</div>
+      <div class="chapter-cta">כניסה <span class="arrow">←</span></div>
+    </button>
+  `).join('');
+
+  grid.querySelectorAll('[data-topic-id]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const topic = NEWSLETTER_TOPICS.find(t => t.id === btn.getAttribute('data-topic-id'));
+      openNewsletterTopic(topic);
+    });
+  });
+}
+renderNewsletterTopics();
+
+function openNewsletterTopic(topic){
+  document.getElementById('newsletter-detail-title').textContent = topic ? topic.title : '';
+  document.getElementById('newsletter-detail-sub').textContent = topic && topic.allClasses
+    ? `כל סוגי הקופות (ללא סינון FUND_CLASSIFICATION)`
+    : (topic && topic.classification ? `קופות עם FUND_CLASSIFICATION: ${topic.classification}` : '');
+  showView('newsletter-detail-view');
+  renderNewsletterSubtopicGrid(topic);
+}
+
+// ---------- Newsletter topic: grid of sub-chapters (תשואות / התפתחות נכסים / ניודים) ----------
+const NEWSLETTER_SUBTOPICS = [
+  { id: 'returns', title: 'תשואות', desc: 'טבלת תשואות ותרשים תשואה מצטברת.' },
+  { id: 'assets', title: 'התפתחות נכסים', desc: 'תרשים יתרת נכסים לפי חברת אחזקה.' },
+  { id: 'transfers', title: 'ניודים', desc: 'תרשים ניוד נטו לפי חברת אחזקה.' }
+];
+
+function renderNewsletterSubtopicGrid(topic){
+  const container = document.getElementById('newsletter-detail-content');
+
+  if(!topic || (!topic.classification && !topic.allClasses)){
+    container.innerHTML = `<div class="card"><div class="empty">אין עדיין תוכן זמין לקטגוריה זו — יתווסף בקרוב.</div></div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="landing-grid">
+      ${NEWSLETTER_SUBTOPICS.map(st => `
+        <button type="button" class="chapter-card" data-subtopic-id="${st.id}">
+          <div class="chapter-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 19V10M10 19V5M16 19v-7M22 19H2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="chapter-title">${escapeHtml(st.title)}</div>
+          <div class="chapter-desc">${escapeHtml(st.desc)}</div>
+          <div class="chapter-cta">כניסה <span class="arrow">←</span></div>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  container.querySelectorAll('[data-subtopic-id]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const subtopic = NEWSLETTER_SUBTOPICS.find(s => s.id === btn.getAttribute('data-subtopic-id'));
+      openNewsletterSubtopic(topic, subtopic);
+    });
+  });
+}
+
+function openNewsletterSubtopic(topic, subtopic){
+  document.getElementById('newsletter-content-eyebrow').textContent = topic.title;
+  document.getElementById('newsletter-content-title').textContent = subtopic.title;
+  document.getElementById('newsletter-content-sub').textContent = '';
+  // show the view BEFORE building the chart — the canvas needs real (non-zero) dimensions to draw into
+  showView('newsletter-content-view');
+
+  if(subtopic.id === 'returns'){
+    renderNewsletterReturnsModule(topic);
+  }else if(subtopic.id === 'assets'){
+    renderNewsletterAssetsModule(topic);
+  }else if(subtopic.id === 'transfers'){
+    renderNewsletterTransfersModule(topic);
+  }else{
+    document.getElementById('newsletter-content-inner').innerHTML =
+      `<div class="card"><div class="empty">אין עדיין תוכן זמין לתת-פרק זה — יתווסף בקרוב.</div></div>`;
+  }
+}
+
+// ---------- "תשואות" sub-chapter: sortable yield table + trailing-3-years cumulative chart ----------
+const NEWSLETTER_DEFAULT_FILTERS_BY_TOPIC = {
+  'tagmulim-pitzuim': { targetPopulation: 'כלל האוכלוסיה', specialization: 'מדרגות', subSpecialization: 'עד 50' },
+  'hishtalmut': { targetPopulation: null, specialization: 'כללי', subSpecialization: null },
+  'gemel-lehashkaa': { targetPopulation: null, specialization: 'כללי', subSpecialization: null }
+};
+const NEWSLETTER_DEFAULT_FILTERS_FALLBACK = { targetPopulation: null, specialization: null, subSpecialization: null };
+
+function getNewsletterDefaultFilters(topic){
+  return NEWSLETTER_DEFAULT_FILTERS_BY_TOPIC[topic.id] || NEWSLETTER_DEFAULT_FILTERS_FALLBACK;
+}
+
+function buildFilterOptionsHTML(valuesSet, allLabel, defaultValue){
+  const values = Array.from(valuesSet).sort((a,b) => a.localeCompare(b, 'he'));
+  const hasDefault = !!defaultValue && values.includes(defaultValue);
+  let html = `<option value="" ${hasDefault ? '' : 'selected'}>${allLabel}</option>`;
+  html += values.map(v => `<option value="${escapeHtml(v)}" ${v === defaultValue ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+  return html;
+}
+
+// shared helper: resolve the fund list for a newsletter topic (all funds if allClasses, else filtered by FUND_CLASSIFICATION)
+function getFundIdsForTopic(topic){
+  if(topic.allClasses) return Array.from(fundIdToName.keys());
+  return Array.from(fundIdToName.keys()).filter(id => {
+    const classes = fundClassifications.get(id);
+    return classes && classes.has(topic.classification);
+  });
+}
+
+function renderNewsletterReturnsModule(topic){
+  const container = document.getElementById('newsletter-content-inner');
+
+  if(!topic || (!topic.classification && !topic.allClasses)){
+    container.innerHTML = `<div class="card"><div class="empty">אין עדיין תוכן זמין לקטגוריה זו — יתווסף בקרוב.</div></div>`;
+    return;
+  }
+
+  const fundIds = getFundIdsForTopic(topic);
+
+  if(!fundIds.length){
+    const msg = topic.allClasses
+      ? 'לא נמצאו קופות בנתונים שנטענו.'
+      : `לא נמצאו קופות עם FUND_CLASSIFICATION = "${escapeHtml(topic.classification)}" בנתונים שנטענו.`;
+    container.innerHTML = `<div class="card"><div class="empty">${msg}</div></div>`;
+    return;
+  }
+
+  const targetPopSet = new Set();
+  const specSet = new Set();
+  const subSpecSet = new Set();
+  fundIds.forEach(id => {
+    const pops = fundTargetPopulations.get(id);
+    if(pops) pops.forEach(p => targetPopSet.add(p));
+    const specs = fundSpecializations.get(id);
+    if(specs) specs.forEach(s => specSet.add(s));
+    const subSpecs = fundSubSpecializations.get(id);
+    if(subSpecs) subSpecs.forEach(s => subSpecSet.add(s));
+  });
+  const newsletterDefaults = getNewsletterDefaultFilters(topic);
+  const targetPopOptions = buildFilterOptionsHTML(targetPopSet, 'כל סוגי האוכלוסיה', newsletterDefaults.targetPopulation);
+  const specOptions = buildFilterOptionsHTML(specSet, 'כל ההתמחויות', newsletterDefaults.specialization);
+  const subSpecOptions = buildFilterOptionsHTML(subSpecSet, 'כל התתי-התמחויות', newsletterDefaults.subSpecialization);
+
+  // per-fund period map (built once per topic) — used to compute the calendar-YTD column below
+  const fundIdSet = new Set(fundIds);
+  const byFundPeriodMap = new Map();
+  allRecords.forEach(r => {
+    const fid = r[FUND_ID_FIELD];
+    if(fid === null || fid === undefined || fid === '') return;
+    const fidStr = String(fid);
+    if(!fundIdSet.has(fidStr)) return;
+    if(!byFundPeriodMap.has(fidStr)) byFundPeriodMap.set(fidStr, new Map());
+    byFundPeriodMap.get(fidStr).set(`${r.__y}-${r.__m}`, r);
+  });
+
+  // cumulative return from January of the most recent calendar year in the data, through the latest available period
+  function computeCalendarYTD(fundId){
+    if(!periodEntries.length) return null;
+    const last = periodEntries[periodEntries.length - 1];
+    const refYear = last.year;
+    const fromKey = refYear * 12 + 1;
+    const toKey = last.year * 12 + last.month;
+    const relevantPeriods = periodEntries.filter(p => (p.year*12+p.month) >= fromKey && (p.year*12+p.month) <= toKey);
+    if(!relevantPeriods.length) return null;
+
+    const periodMap = byFundPeriodMap.get(fundId);
+    if(!periodMap) return null;
+
+    let hasAny = false;
+    let cumulative = 1;
+    relevantPeriods.forEach(p => {
+      const rec = periodMap.get(`${p.year}-${p.month}`);
+      const yieldRaw = rec ? rec[YIELD_FIELD] : null;
+      if(yieldRaw !== null && yieldRaw !== undefined && yieldRaw !== ''){
+        const yv = parseFloat(yieldRaw);
+        if(!isNaN(yv)){ cumulative *= (1 + yv/100); hasAny = true; }
+      }
+    });
+    if(!hasAny) return null;
+    return Number(((cumulative - 1) * 100).toFixed(4));
+  }
+
+  // trailing 12 months (one year back from the latest available period), not tied to a calendar year
+  function computeTrailing12(fundId){
+    if(!periodEntries.length) return null;
+    const last = periodEntries[periodEntries.length - 1];
+    const lastKey = last.year * 12 + last.month;
+    const fromKey = lastKey - 12 + 1;
+    const relevantPeriods = periodEntries.filter(p => (p.year*12+p.month) >= fromKey && (p.year*12+p.month) <= lastKey);
+    if(!relevantPeriods.length) return null;
+
+    const periodMap = byFundPeriodMap.get(fundId);
+    if(!periodMap) return null;
+
+    let hasAny = false;
+    let cumulative = 1;
+    relevantPeriods.forEach(p => {
+      const rec = periodMap.get(`${p.year}-${p.month}`);
+      const yieldRaw = rec ? rec[YIELD_FIELD] : null;
+      if(yieldRaw !== null && yieldRaw !== undefined && yieldRaw !== ''){
+        const yv = parseFloat(yieldRaw);
+        if(!isNaN(yv)){ cumulative *= (1 + yv/100); hasAny = true; }
+      }
+    });
+    if(!hasAny) return null;
+    return Number(((cumulative - 1) * 100).toFixed(4));
+  }
+
+  container.innerHTML = `
+    <div class="card">
+      <h2>טבלת תשואות</h2>
+      <div class="nl-filters">
+        <div>
+          <label class="nl-label">סוג אוכלוסיה (TARGET_POPULATION)</label>
+          <select id="nl-targetpop-select">${targetPopOptions}</select>
+        </div>
+        <div>
+          <label class="nl-label">התמחות (SPECIALIZATION)</label>
+          <select id="nl-spec-select">${specOptions}</select>
+        </div>
+        <div>
+          <label class="nl-label">התמחות משנה (SUB_SPECIALIZATION)</label>
+          <select id="nl-subspec-select">${subSpecOptions}</select>
+        </div>
+        <div>
+          <label class="nl-label">הצגת קופות</label>
+          <select id="nl-topn-select">
+            <option value="all">כל הקופות (${fundIds.length})</option>
+            <option value="5">Top 5 לפי יתרת נכסים</option>
+            <option value="10" selected>Top 10 לפי יתרת נכסים</option>
+            <option value="15">Top 15 לפי יתרת נכסים</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="nl-table" id="nl-table">
+          <thead>
+            <tr>
+              <th data-sort="name">קופה</th>
+              <th data-sort="monthly">חודש אחרון</th>
+              <th data-sort="ytdCalc">תשואה מתחילת שנה קלנדרית אחרונה</th>
+              <th data-sort="ytd">12 חודשים אחרונים</th>
+              <th data-sort="trail3">3 שנים אחורה</th>
+              <th data-sort="trail5">5 שנים אחורה</th>
+              <th data-sort="assets">יתרת נכסים</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="empty" id="nl-table-empty" style="display:none; margin-top:12px;">אין קופות תואמות לסינון שנבחר.</div>
+      <div id="nl-champions" style="margin-top:20px;"></div>
+    </div>
+
+    <div class="card" id="nl-chart-card">
+      <h2 id="nl-chart-title">תשואה מצטברת — 3 השנים האחרונות</h2>
+      <div class="nl-filters" style="margin-bottom:14px;">
+        <div>
+          <label class="nl-label">טווח תשואה להצגה בגרף</label>
+          <select id="nl-chart-range-select">
+            <option value="month">חודש אחרון</option>
+            <option value="ytdCalc">מתחילת שנה קלנדרית אחרונה</option>
+            <option value="ytd12">12 חודשים אחרונים</option>
+            <option value="3y" selected>3 שנים אחורה</option>
+            <option value="5y">5 שנים אחורה</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:360px;">
+        <canvas id="nl-chart"></canvas>
+        <div id="nl-chart-tooltip" class="chart-tooltip"></div>
+      </div>
+      <div id="nl-legend" style="display:flex; gap:14px; flex-wrap:wrap; margin-top:12px;"></div>
+      <div class="hint" style="margin-top:10px;">לחיצה על התרשים מציגה את נתוני הקופה הקרובה ביותר לנקודת הלחיצה. לחיצה על קופה במקרא מדגישה אותה בתרשים (לחיצה חוזרת מבטלת את ההדגשה).</div>
+    </div>
+  `;
+
+  let lastTableIds = [];
+  let sortKey = 'monthly';
+  let sortDir = 'desc';
+
+  function getFilteredFundIds(){
+    let ids = fundIds;
+    const targetPop = document.getElementById('nl-targetpop-select').value;
+    if(targetPop){
+      ids = ids.filter(id => {
+        const pops = fundTargetPopulations.get(id);
+        return pops && pops.has(targetPop);
+      });
+    }
+    const spec = document.getElementById('nl-spec-select').value;
+    if(spec){
+      ids = ids.filter(id => {
+        const specs = fundSpecializations.get(id);
+        return specs && specs.has(spec);
+      });
+    }
+    const subSpec = document.getElementById('nl-subspec-select').value;
+    if(subSpec){
+      ids = ids.filter(id => {
+        const subSpecs = fundSubSpecializations.get(id);
+        return subSpecs && subSpecs.has(subSpec);
+      });
+    }
+    const topn = document.getElementById('nl-topn-select').value;
+    if(topn !== 'all'){
+      const n = parseInt(topn, 10);
+      ids = [...ids].sort((a,b) => {
+        const av = fundIdToAssets.has(a) ? fundIdToAssets.get(a) : -Infinity;
+        const bv = fundIdToAssets.has(b) ? fundIdToAssets.get(b) : -Infinity;
+        return bv - av;
+      }).slice(0, n);
+    }
+    return ids;
+  }
+
+  function buildRow(id){
+    return {
+      id,
+      name: fundIdToName.get(id) || '',
+      ytdCalc: computeCalendarYTD(id),
+      monthly: getLatestFieldValue(id, YIELD_FIELD),
+      ytd: computeTrailing12(id),
+      trail3: getLatestFieldValue(id, TRAIL3_FIELD),
+      trail5: getLatestFieldValue(id, TRAIL5_FIELD),
+      assets: fundIdToAssets.has(id) ? fundIdToAssets.get(id) : null
+    };
+  }
+
+  function fmtPct(v){
+    if(v === null || v === undefined || isNaN(v)) return '<span class="empty" style="display:inline;">—</span>';
+    const cls = v > 0 ? 'val-pos' : (v < 0 ? 'val-neg' : '');
+    const sign = v > 0 ? '+' : '';
+    return `<span class="${cls}">${sign}${v.toFixed(2)}%</span>`;
+  }
+
+  function fmtAssets(v){
+    if(v === null || v === undefined || isNaN(v)) return '<span class="empty" style="display:inline;">—</span>';
+    return Math.round(v).toLocaleString('he-IL') + ' ₪';
+  }
+
+  function renderTable(){
+    const ids = getFilteredFundIds();
+    const rows = ids.map(buildRow);
+
+    rows.sort((a,b) => {
+      if(sortKey === 'name'){
+        return sortDir === 'asc' ? a.name.localeCompare(b.name, 'he') : b.name.localeCompare(a.name, 'he');
+      }
+      const av = a[sortKey], bv = b[sortKey];
+      const an = (av === null || av === undefined) ? -Infinity : av;
+      const bn = (bv === null || bv === undefined) ? -Infinity : bv;
+      return sortDir === 'asc' ? an - bn : bn - an;
+    });
+
+    const tbody = document.querySelector('#nl-table tbody');
+    const emptyMsg = document.getElementById('nl-table-empty');
+    if(!tbody) return; // view may have changed
+    if(!rows.length){
+      tbody.innerHTML = '';
+      emptyMsg.style.display = 'block';
+    }else{
+      emptyMsg.style.display = 'none';
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><b style="color:var(--harel-blue-soft);">${escapeHtml(r.id)}</b> — ${escapeHtml(r.name)}</td>
+          <td>${fmtPct(r.monthly)}</td>
+          <td>${fmtPct(r.ytdCalc)}</td>
+          <td>${fmtPct(r.ytd)}</td>
+          <td>${fmtPct(r.trail3)}</td>
+          <td>${fmtPct(r.trail5)}</td>
+          <td>${fmtAssets(r.assets)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.querySelectorAll('#nl-table th[data-sort]').forEach(th => {
+      th.classList.remove('sorted-asc', 'sorted-desc');
+      if(th.getAttribute('data-sort') === sortKey) th.classList.add(sortDir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+    });
+
+    renderChampions(rows);
+    lastTableIds = rows.map(r => r.id);
+    renderNewsletterChart(lastTableIds);
+  }
+
+  const CHAMPION_METRICS = [
+    { key: 'monthly', label: 'מצטיינת חודשית' },
+    { key: 'ytdCalc', label: 'מצטיינת מתחילת שנה' },
+    { key: 'ytd', label: 'מצטיינת 12 חודשים אחרונים' },
+    { key: 'trail3', label: 'מצטיינת 3 שנים' },
+    { key: 'trail5', label: 'מצטיינת 5 שנים' }
+  ];
+
+  function renderChampions(rows){
+    const el = document.getElementById('nl-champions');
+    if(!el) return;
+
+    const cards = CHAMPION_METRICS.map(m => {
+      let best = null;
+      rows.forEach(r => {
+        const v = r[m.key];
+        if(v === null || v === undefined) return;
+        if(best === null || v > best[m.key]) best = r;
+      });
+      const body = best
+        ? `<b style="color:var(--harel-blue-soft);">${escapeHtml(best.id)}</b> — ${escapeHtml(best.name)}<br>${fmtPct(best[m.key])}`
+        : `<span class="empty" style="display:inline;">אין נתונים</span>`;
+      return `
+        <div style="border:1px solid var(--glass-border); border-radius:var(--radius-md); padding:12px 14px; background:rgba(255,255,255,0.55);">
+          <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">${escapeHtml(m.label)}</div>
+          <div style="font-size:13px; line-height:1.6;">${body}</div>
+        </div>
+      `;
+    }).join('');
+
+    el.innerHTML = `
+      <h2 style="font-size:15px; margin-bottom:12px;">מצטיינות</h2>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">${cards}</div>
+    `;
+  }
+
+  document.querySelectorAll('#nl-table th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.getAttribute('data-sort');
+      if(sortKey === key){
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      }else{
+        sortKey = key;
+        sortDir = key === 'name' ? 'asc' : 'desc';
+      }
+      renderTable();
+    });
+  });
+
+  document.getElementById('nl-targetpop-select').addEventListener('change', renderTable);
+  document.getElementById('nl-spec-select').addEventListener('change', renderTable);
+  document.getElementById('nl-subspec-select').addEventListener('change', renderTable);
+  document.getElementById('nl-topn-select').addEventListener('change', renderTable);
+  document.getElementById('nl-chart-range-select').addEventListener('change', () => renderNewsletterChart(lastTableIds));
+
+  // default sort: latest month, descending
+  document.querySelector('#nl-table th[data-sort="monthly"]').classList.add('sorted-desc');
+  renderTable();
+}
+
+const NEWSLETTER_CHART_RANGES = {
+  month:   { label: 'החודש האחרון', getFromKey: (lastKey, refYear) => lastKey },
+  ytdCalc: { label: 'מתחילת השנה הקלנדרית האחרונה', getFromKey: (lastKey, refYear) => refYear * 12 + 1 },
+  ytd12:   { label: '12 החודשים האחרונים', getFromKey: (lastKey) => lastKey - 12 + 1 },
+  '3y':    { label: '3 השנים האחרונות', getFromKey: (lastKey) => lastKey - 3*12 + 1 },
+  '5y':    { label: '5 השנים האחרונות', getFromKey: (lastKey) => lastKey - 5*12 + 1 }
+};
+
+// cumulative return over the selected range, for the funds currently shown in the newsletter table
+function renderNewsletterChart(fundIds){
+  const canvas = document.getElementById('nl-chart');
+  if(!canvas || !periodEntries.length) return;
+
+  const rangeSelect = document.getElementById('nl-chart-range-select');
+  const rangeId = (rangeSelect && NEWSLETTER_CHART_RANGES[rangeSelect.value]) ? rangeSelect.value : '3y';
+  const range = NEWSLETTER_CHART_RANGES[rangeId];
+
+  const last = periodEntries[periodEntries.length - 1];
+  const first = periodEntries[0];
+  const lastKey = last.year * 12 + last.month;
+  const rawFromKey = range.getFromKey(lastKey, last.year);
+  const fromKey = Math.max(rawFromKey, first.year * 12 + first.month);
+  const relevantPeriods = periodEntries.filter(p => (p.year*12+p.month) >= fromKey && (p.year*12+p.month) <= lastKey);
+  const labels = relevantPeriods.map(p => `${String(p.month).padStart(2,'0')}/${p.year}`);
+
+  const titleEl = document.getElementById('nl-chart-title');
+  if(titleEl) titleEl.textContent = `תשואה מצטברת — ${range.label}`;
+
+  const byFund = new Map();
+  const idSet = new Set(fundIds);
+  allRecords.forEach(r => {
+    const fid = r[FUND_ID_FIELD];
+    if(fid === null || fid === undefined || fid === '') return;
+    const fidStr = String(fid);
+    if(!idSet.has(fidStr)) return;
+    if(!byFund.has(fidStr)) byFund.set(fidStr, new Map());
+    byFund.get(fidStr).set(`${r.__y}-${r.__m}`, r);
+  });
+
+  const palette = ['#1e5aa8','#4caf6b','#f5a623','#d4a955','#8a6fd6','#e0607e','#2fb4a6','#9c6b3f','#6c8ebf','#c14953'];
+  const datasets = [];
+  fundIds.forEach((fundId, i) => {
+    const name = fundIdToName.get(fundId) || '';
+    const periodMap = byFund.get(fundId) || new Map();
+
+    const activeIdx = [];
+    relevantPeriods.forEach((p, idx) => {
+      const rec = periodMap.get(`${p.year}-${p.month}`);
+      const y = rec ? rec[YIELD_FIELD] : null;
+      if(y !== null && y !== undefined && y !== '' && !isNaN(parseFloat(y))) activeIdx.push(idx);
+    });
+    if(!activeIdx.length) return;
+
+    const firstIdx = activeIdx[0], lastIdx = activeIdx[activeIdx.length - 1];
+    let cumulative = 1;
+    const dataPoints = new Array(relevantPeriods.length).fill(null);
+    for(let idx = firstIdx; idx <= lastIdx; idx++){
+      const p = relevantPeriods[idx];
+      const rec = periodMap.get(`${p.year}-${p.month}`);
+      const yieldRaw = rec ? rec[YIELD_FIELD] : null;
+      if(yieldRaw !== null && yieldRaw !== undefined && yieldRaw !== ''){
+        const yv = parseFloat(yieldRaw);
+        if(!isNaN(yv)) cumulative *= (1 + yv/100);
+      }
+      dataPoints[idx] = Number(((cumulative - 1) * 100).toFixed(4));
+    }
+    datasets.push({ label: `${name} (${fundId})`, data: dataPoints, color: palette[i % palette.length], fundId });
+  });
+
+  const legendEl = document.getElementById('nl-legend');
+  if(legendEl){
+    legendEl.innerHTML = datasets.map(ds => `
+      <div class="nl-legend-item" data-fund-id="${escapeHtml(ds.fundId)}" style="display:flex; align-items:center; gap:6px; font-size:12.5px;">
+        <span style="width:10px; height:10px; border-radius:50%; background:${ds.color}; display:inline-block; flex-shrink:0;"></span>
+        ${escapeHtml(ds.label)}
+      </div>
+    `).join('') || `<div class="empty">אין נתוני תשואה להצגה בטווח זה עבור הקופות שנבחרו.</div>`;
+  }
+
+  const chartController = drawAnimatedLineChart(canvas, labels, datasets, document.getElementById('nl-chart-tooltip'));
+
+  if(legendEl && chartController){
+    chartController.onSelect((idx) => {
+      const fid = datasets[idx] && datasets[idx].fundId;
+      legendEl.querySelectorAll('.nl-legend-item').forEach(el => {
+        el.classList.toggle('nl-legend-selected', el.getAttribute('data-fund-id') === fid);
+      });
+    });
+
+    legendEl.querySelectorAll('.nl-legend-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const fid = item.getAttribute('data-fund-id');
+        const idx = datasets.findIndex(ds => ds.fundId === fid);
+        if(idx === -1) return;
+        const alreadySelected = item.classList.contains('nl-legend-selected');
+        legendEl.querySelectorAll('.nl-legend-item').forEach(el => el.classList.remove('nl-legend-selected'));
+        if(alreadySelected){
+          chartController.clearSelection();
+        }else{
+          item.classList.add('nl-legend-selected');
+          chartController.selectDataset(idx);
+        }
+      });
+    });
+  }
+}
+
+// generic animated line-chart renderer (shared visual style with the simulator's chart), with optional interactive tooltip
+function drawAnimatedLineChart(canvas, labels, datasets, tooltipEl, formatValue, formatAxisValue){
+  formatValue = formatValue || ((v) => v.toFixed(2) + '%');
+  formatAxisValue = formatAxisValue || ((v) => v.toFixed(1) + '%');
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = wrap.clientWidth;
+  const cssH = wrap.clientHeight;
+  canvas.width = cssW * dpr;
+  canvas.height = cssH * dpr;
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const padding = { top: 16, right: 16, bottom: 34, left: 56 };
+  const plotW = cssW - padding.left - padding.right;
+  const plotH = cssH - padding.top - padding.bottom;
+
+  let minY = 0, maxY = 0;
+  datasets.forEach(ds => ds.data.forEach(v => { if(v === null) return; if(v < minY) minY = v; if(v > maxY) maxY = v; }));
+  if(minY === maxY){ minY -= 1; maxY += 1; }
+  const yRange = maxY - minY;
+  const yPad = yRange * 0.08 || 1;
+  minY -= yPad; maxY += yPad;
+
+  const xForIndex = (i) => padding.left + (labels.length <= 1 ? 0 : (i / (labels.length - 1)) * plotW);
+  const yForValue = (v) => padding.top + plotH - ((v - minY) / (maxY - minY)) * plotH;
+
+  function drawStatic(){
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.strokeStyle = 'rgba(21,41,67,0.08)';
+    ctx.fillStyle = '#5c7089';
+    ctx.font = '11px Assistant, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const ySteps = 5;
+    for(let s = 0; s <= ySteps; s++){
+      const v = minY + (s / ySteps) * (maxY - minY);
+      const y = yForValue(v);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y);
+      ctx.lineTo(padding.left + plotW, y);
+      ctx.stroke();
+      ctx.fillText(formatAxisValue(v), padding.left - 8, y);
+    }
+    if(minY < 0 && maxY > 0){
+      ctx.strokeStyle = 'rgba(30,90,168,0.3)';
+      const y0 = yForValue(0);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y0);
+      ctx.lineTo(padding.left + plotW, y0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#5c7089';
+    ctx.textBaseline = 'top';
+    if(labels.length){
+      ctx.textAlign = 'left';
+      ctx.fillText(labels[0], xForIndex(0), padding.top + plotH + 10);
+      ctx.textAlign = 'right';
+      ctx.fillText(labels[labels.length - 1], xForIndex(labels.length - 1), padding.top + plotH + 10);
+    }
+  }
+
+  let selectedIndex = null; // index into datasets[] of the currently highlighted line, or null = show all normally
+
+  function drawSeries(revealCount, showEndLabels){
+    const usedLabelYs = [];
+    datasets.forEach((ds, dsIdx) => {
+      const isDimmed = selectedIndex !== null && selectedIndex !== dsIdx;
+      ctx.globalAlpha = isDimmed ? 0.15 : 1;
+      ctx.strokeStyle = ds.color;
+      ctx.lineWidth = (selectedIndex === dsIdx) ? 3 : 2;
+      ctx.beginPath();
+      let started = false;
+      let lastPoint = null;
+      for(let i = 0; i < Math.min(revealCount, ds.data.length); i++){
+        const v = ds.data[i];
+        if(v === null){ started = false; continue; }
+        const x = xForIndex(i);
+        const y = yForValue(v);
+        if(!started){ ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+        lastPoint = { x, y, v };
+      }
+      ctx.stroke();
+
+      if(lastPoint){
+        ctx.fillStyle = ds.color;
+        ctx.beginPath();
+        ctx.arc(lastPoint.x, lastPoint.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        if(showEndLabels && !isDimmed){
+          let labelY = lastPoint.y;
+          while(usedLabelYs.some(y => Math.abs(y - labelY) < 14)) labelY += 14;
+          usedLabelYs.push(labelY);
+
+          const text = formatValue(lastPoint.v);
+          ctx.font = 'bold 11px Assistant, sans-serif';
+          const textW = ctx.measureText(text).width;
+          const boxX = Math.min(lastPoint.x + 8, cssW - textW - 14);
+          ctx.fillStyle = ds.color;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, boxX, labelY);
+        }
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  const duration = 1100;
+  const start = performance.now();
+  let animationDone = false;
+  function frame(now){
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const revealCount = Math.max(1, Math.ceil(eased * labels.length));
+    drawStatic();
+    drawSeries(revealCount, t >= 1);
+    if(t < 1){
+      requestAnimationFrame(frame);
+    }else{
+      animationDone = true;
+    }
+  }
+  if(datasets.length){
+    requestAnimationFrame(frame);
+  }else{
+    drawStatic();
+    return { selectDataset(){}, clearSelection(){}, onSelect(){} };
+  }
+
+  // ---- interactive inspection: click/tap the line you want, or hover to preview it ----
+  function redraw(){
+    drawStatic();
+    drawSeries(labels.length, true);
+  }
+
+  function drawPointMarker(dsIdx, index){
+    const ds = datasets[dsIdx];
+    const v = ds.data[index];
+    if(v === null || v === undefined) return;
+    const x = xForIndex(index);
+    const y = yForValue(v);
+
+    ctx.strokeStyle = 'rgba(30,90,168,0.35)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x, padding.top);
+    ctx.lineTo(x, padding.top + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = ds.color;
+    ctx.stroke();
+  }
+
+  function showTooltipForDataset(dsIdx, index){
+    if(!tooltipEl) return;
+    const ds = datasets[dsIdx];
+    const v = ds.data[index];
+    if(v === null || v === undefined){ hideTooltip(); return; }
+
+    tooltipEl.innerHTML =
+      `<div class="tt-date">${escapeHtml(labels[index])}</div>` +
+      `<div class="tt-row">
+        <span class="tt-swatch" style="background:${ds.color}"></span>
+        <span class="tt-val">${formatValue(v)}</span>
+        <span>${escapeHtml(ds.label)}</span>
+      </div>`;
+
+    const x = xForIndex(index);
+    const half = tooltipEl.offsetWidth / 2;
+    const clampedX = Math.max(half + 4, Math.min(x, cssW - half - 4));
+    tooltipEl.style.left = clampedX + 'px';
+    tooltipEl.style.top = Math.max(46, yForValue(v) - 12) + 'px';
+    tooltipEl.classList.add('visible');
+  }
+
+  function hideTooltip(){
+    if(tooltipEl) tooltipEl.classList.remove('visible');
+  }
+
+  function indexFromClientX(clientX){
+    const rect = canvas.getBoundingClientRect();
+    const localX = clientX - rect.left;
+    if(labels.length <= 1) return 0;
+    const ratio = (localX - padding.left) / plotW;
+    return Math.max(0, Math.min(labels.length - 1, Math.round(ratio * (labels.length - 1))));
+  }
+
+  function nearestDatasetIndexAt(clientX, clientY, index){
+    const rect = canvas.getBoundingClientRect();
+    const localY = clientY - rect.top;
+    let best = null, bestDist = Infinity;
+    datasets.forEach((ds, i) => {
+      const v = ds.data[index];
+      if(v === null || v === undefined) return;
+      const dist = Math.abs(yForValue(v) - localY);
+      if(dist < bestDist){ bestDist = dist; best = i; }
+    });
+    return best;
+  }
+
+  // hover: preview the nearest single line without changing the persistent selection
+  function handleHover(clientX, clientY){
+    if(!animationDone) return;
+    const index = indexFromClientX(clientX);
+    const dsIdx = selectedIndex !== null ? selectedIndex : nearestDatasetIndexAt(clientX, clientY, index);
+    if(dsIdx === null){ hideTooltip(); return; }
+    redraw();
+    drawPointMarker(dsIdx, index);
+    showTooltipForDataset(dsIdx, index);
+  }
+
+  // click/tap: select the clicked line persistently (dims the others), and show only its value
+  function handleSelect(clientX, clientY){
+    if(!animationDone) return;
+    const index = indexFromClientX(clientX);
+    const dsIdx = nearestDatasetIndexAt(clientX, clientY, index);
+    if(dsIdx === null) return;
+    selectedIndex = dsIdx;
+    redraw();
+    drawPointMarker(dsIdx, index);
+    showTooltipForDataset(dsIdx, index);
+    if(typeof onSelectionChange === 'function') onSelectionChange(dsIdx);
+  }
+
+  canvas.style.touchAction = 'none';
+  canvas.style.cursor = 'crosshair';
+  canvas.onmousemove = (e) => handleHover(e.clientX, e.clientY);
+  canvas.onmouseleave = () => { hideTooltip(); if(animationDone) redraw(); };
+  canvas.onclick = (e) => handleSelect(e.clientX, e.clientY);
+  canvas.ontouchstart = (e) => {
+    if(e.touches.length) handleSelect(e.touches[0].clientX, e.touches[0].clientY);
+  };
+  canvas.ontouchmove = (e) => {
+    if(e.touches.length){
+      e.preventDefault();
+      handleHover(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  };
+
+  let onSelectionChange = null;
+
+  return {
+    selectDataset(dsIdx){
+      selectedIndex = dsIdx;
+      redraw();
+      hideTooltip();
+      if(typeof onSelectionChange === 'function') onSelectionChange(dsIdx);
+    },
+    clearSelection(){
+      selectedIndex = null;
+      hideTooltip();
+      if(animationDone) redraw();
+      if(typeof onSelectionChange === 'function') onSelectionChange(null);
+    },
+    onSelect(cb){ onSelectionChange = cb; }
+  };
+}
+
+// generic waterfall chart: monthly values building a running cumulative total, with interactive tooltip
+function drawWaterfallChart(canvas, labels, rawValues, tooltipEl, formatValue, formatAxisValue){
+  formatValue = formatValue || ((v) => (v >= 0 ? '+' : '') + v.toFixed(2));
+  formatAxisValue = formatAxisValue || ((v) => v.toFixed(1));
+
+  const items = [];
+  labels.forEach((lab, i) => {
+    const v = rawValues[i];
+    if(v !== null && v !== undefined && !isNaN(v)) items.push({ label: lab, value: v });
+  });
+
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = wrap.clientWidth;
+  const cssH = wrap.clientHeight;
+  canvas.width = cssW * dpr;
+  canvas.height = cssH * dpr;
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if(!items.length){
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.fillStyle = '#5c7089';
+    ctx.font = '13px Assistant, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('אין נתונים להצגה בטווח זה', cssW/2, cssH/2);
+    return;
+  }
+
+  let running = 0;
+  const cum = [];
+  items.forEach(it => { running += it.value; cum.push(running); });
+  const baselines = [0, ...cum.slice(0, -1)];
+
+  const padding = { top: 16, right: 16, bottom: 34, left: 56 };
+  const plotW = cssW - padding.left - padding.right;
+  const plotH = cssH - padding.top - padding.bottom;
+
+  let minY = 0, maxY = 0;
+  cum.forEach(v => { if(v < minY) minY = v; if(v > maxY) maxY = v; });
+  baselines.forEach(v => { if(v < minY) minY = v; if(v > maxY) maxY = v; });
+  if(minY === maxY){ minY -= 1; maxY += 1; }
+  const yPad = (maxY - minY) * 0.1 || 1;
+  minY -= yPad; maxY += yPad;
+
+  const n = items.length;
+  const barGap = 4;
+  const barSlot = plotW / n;
+  const barWidth = Math.max(2, barSlot - barGap);
+
+  const xForIndex = (i) => padding.left + i * barSlot + barSlot / 2;
+  const yForValue = (v) => padding.top + plotH - ((v - minY) / (maxY - minY)) * plotH;
+
+  function drawStatic(){
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.strokeStyle = 'rgba(21,41,67,0.08)';
+    ctx.fillStyle = '#5c7089';
+    ctx.font = '11px Assistant, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const ySteps = 5;
+    for(let s = 0; s <= ySteps; s++){
+      const v = minY + (s / ySteps) * (maxY - minY);
+      const y = yForValue(v);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y);
+      ctx.lineTo(padding.left + plotW, y);
+      ctx.stroke();
+      ctx.fillText(formatAxisValue(v), padding.left - 8, y);
+    }
+    if(minY < 0 && maxY > 0){
+      ctx.strokeStyle = 'rgba(30,90,168,0.3)';
+      const y0 = yForValue(0);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y0);
+      ctx.lineTo(padding.left + plotW, y0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#5c7089';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText(items[0].label, Math.max(0, xForIndex(0) - barWidth/2), padding.top + plotH + 10);
+    ctx.textAlign = 'right';
+    ctx.fillText(items[n-1].label, xForIndex(n-1) + barWidth/2, padding.top + plotH + 10);
+  }
+
+  function drawBars(highlightIdx){
+    items.forEach((it, i) => {
+      const x = xForIndex(i) - barWidth / 2;
+      const yStart = yForValue(baselines[i]);
+      const yEnd = yForValue(cum[i]);
+      const top = Math.min(yStart, yEnd);
+      const height = Math.max(1, Math.abs(yEnd - yStart));
+      const isDimmed = highlightIdx !== null && highlightIdx !== i;
+      ctx.globalAlpha = isDimmed ? 0.35 : 1;
+      ctx.fillStyle = it.value >= 0 ? '#4caf6b' : '#d3452b';
+      ctx.fillRect(x, top, barWidth, height);
+      ctx.globalAlpha = 1;
+    });
+
+    ctx.strokeStyle = 'rgba(30,90,168,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    items.forEach((it, i) => {
+      const x = xForIndex(i);
+      const y = yForValue(cum[i]);
+      if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    items.forEach((it, i) => {
+      const x = xForIndex(i);
+      const y = yForValue(cum[i]);
+      ctx.beginPath();
+      ctx.arc(x, y, highlightIdx === i ? 4 : 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e5aa8';
+      ctx.fill();
+    });
+
+    const lastX = xForIndex(n - 1);
+    const lastY = yForValue(cum[n - 1]);
+    ctx.font = 'bold 11px Assistant, sans-serif';
+    ctx.fillStyle = '#1e5aa8';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const text = formatValue(cum[n - 1]);
+    const textW = ctx.measureText(text).width;
+    ctx.fillText(text, Math.min(lastX + 8, cssW - textW - 4), lastY);
+  }
+
+  drawStatic();
+  drawBars(null);
+
+  if(!tooltipEl) return;
+
+  function indexFromClientX(clientX){
+    const rect = canvas.getBoundingClientRect();
+    const localX = clientX - rect.left;
+    const idx = Math.floor((localX - padding.left) / barSlot);
+    return Math.max(0, Math.min(n - 1, idx));
+  }
+
+  function showTooltipAt(idx){
+    const it = items[idx];
+    tooltipEl.innerHTML =
+      `<div class="tt-date">${escapeHtml(it.label)}</div>` +
+      `<div class="tt-row"><span class="tt-swatch" style="background:${it.value >= 0 ? '#4caf6b' : '#d3452b'}"></span><span class="tt-val">${formatValue(it.value)}</span><span>ניוד החודש</span></div>` +
+      `<div class="tt-row"><span class="tt-swatch" style="background:#1e5aa8"></span><span class="tt-val">${formatValue(cum[idx])}</span><span>סה"כ מצטבר</span></div>`;
+    const x = xForIndex(idx);
+    const half = tooltipEl.offsetWidth / 2;
+    const clampedX = Math.max(half + 4, Math.min(x, cssW - half - 4));
+    tooltipEl.style.left = clampedX + 'px';
+    tooltipEl.style.top = Math.max(46, yForValue(cum[idx]) - 12) + 'px';
+    tooltipEl.classList.add('visible');
+  }
+
+  function hideTooltip(){
+    tooltipEl.classList.remove('visible');
+    drawStatic();
+    drawBars(null);
+  }
+
+  function handlePointer(clientX){
+    const idx = indexFromClientX(clientX);
+    drawStatic();
+    drawBars(idx);
+    showTooltipAt(idx);
+  }
+
+  canvas.style.touchAction = 'none';
+  canvas.style.cursor = 'pointer';
+  canvas.onmousemove = (e) => handlePointer(e.clientX);
+  canvas.onmouseleave = () => hideTooltip();
+  canvas.onclick = (e) => handlePointer(e.clientX);
+  canvas.ontouchstart = (e) => { if(e.touches.length) handlePointer(e.touches[0].clientX); };
+  canvas.ontouchmove = (e) => { if(e.touches.length){ e.preventDefault(); handlePointer(e.touches[0].clientX); } };
+}
+
+// ---------- "התפתחות נכסים" sub-chapter: TOTAL_ASSETS trend chart, filtered by controlling corporation ----------
+const ASSETS_CHART_YEARS_BACK_DEFAULT = 5;
+
+function renderNewsletterAssetsModule(topic){
+  const container = document.getElementById('newsletter-content-inner');
+
+  if(!topic || (!topic.classification && !topic.allClasses)){
+    container.innerHTML = `<div class="card"><div class="empty">אין עדיין תוכן זמין לקטגוריה זו — יתווסף בקרוב.</div></div>`;
+    return;
+  }
+
+  const fundIds = getFundIdsForTopic(topic);
+
+  if(!fundIds.length){
+    const msg = topic.allClasses
+      ? 'לא נמצאו קופות בנתונים שנטענו.'
+      : `לא נמצאו קופות עם FUND_CLASSIFICATION = "${escapeHtml(topic.classification)}" בנתונים שנטענו.`;
+    container.innerHTML = `<div class="card"><div class="empty">${msg}</div></div>`;
+    return;
+  }
+
+  if(!periodEntries.length){
+    container.innerHTML = `<div class="card"><div class="empty">אין נתוני תקופות זמינים.</div></div>`;
+    return;
+  }
+
+  const corpSet = new Set();
+  fundIds.forEach(id => {
+    const corps = fundControllingCorps.get(id);
+    if(corps) corps.forEach(c => corpSet.add(c));
+  });
+  const corpOptions = buildFilterOptionsHTML(corpSet, 'כל החברות', null);
+
+  const classLabel = topic.allClasses ? 'כל סוגי הקופות' : `סוג "${escapeHtml(topic.classification)}"`;
+
+  // range options: calendar YTD, then 1..maxYearsSpan years back (one year at a time), default 5
+  const last = periodEntries[periodEntries.length - 1];
+  const first = periodEntries[0];
+  const maxYearsSpan = Math.ceil(((last.year*12+last.month) - (first.year*12+first.month)) / 12) || 1;
+  const defaultYears = Math.min(ASSETS_CHART_YEARS_BACK_DEFAULT, maxYearsSpan);
+  let rangeOptionsHTML = `<option value="calendarYTD">מתחילת שנה קלנדרית אחרונה</option>`;
+  for(let y = 1; y <= maxYearsSpan; y++){
+    rangeOptionsHTML += `<option value="${y}" ${y === defaultYears ? 'selected' : ''}>${y} ${y === 1 ? 'שנה אחרונה' : 'שנים אחרונות'}</option>`;
+  }
+
+  container.innerHTML = `
+    <div class="card" id="nl-assets-card">
+      <h2 id="nl-assets-title">התפתחות נכסים</h2>
+      <p class="sub" style="margin:-6px 0 16px;">סך יתרת הנכסים של כל הקופות מ${classLabel}, מקובצות לפי חברת אחזקה.</p>
+      <div class="nl-filters">
+        <div>
+          <label class="nl-label">חברת אחזקה (CONTROLLING_CORPORATION)</label>
+          <select id="nl-assets-corp-select">${corpOptions}</select>
+        </div>
+        <div>
+          <label class="nl-label">טווח זמן</label>
+          <select id="nl-assets-range-select">${rangeOptionsHTML}</select>
+        </div>
+        <div>
+          <label class="nl-label">הצגת חברות</label>
+          <select id="nl-assets-topn-select">
+            <option value="5">Top 5 לפי סך יתרת נכסים</option>
+            <option value="10" selected>Top 10 לפי סך יתרת נכסים</option>
+            <option value="15">Top 15 לפי סך יתרת נכסים</option>
+            <option value="20">Top 20 לפי סך יתרת נכסים</option>
+            <option value="all">כל החברות</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:360px;">
+        <canvas id="nl-assets-chart"></canvas>
+        <div id="nl-assets-chart-tooltip" class="chart-tooltip"></div>
+      </div>
+      <div id="nl-assets-legend" style="display:flex; gap:14px; flex-wrap:wrap; margin-top:12px;"></div>
+      <div class="hint" style="margin-top:10px;">כל קו מייצג חברת אחזקה — סכום הנכסים של כל הקופות שלה מהסיווג הזה. לחיצה על התרשים מציגה את נתוני החברה הקרובה ביותר לנקודת הלחיצה. לחיצה על חברה במקרא מדגישה אותה בתרשים (לחיצה חוזרת מבטלת את ההדגשה).</div>
+    </div>
+
+    <div class="card" id="nl-assets-growth-card">
+      <h2>חברות אחזקה מצטיינות — קצב גידול נכסים</h2>
+      <p class="sub" style="margin:-6px 0 16px;">מדורגות לפי סך יתרת הנכסים של כל הקופות תחת כל חברת אחזקה, ביחס לנקודת הזמן שלפני התקופה שצוינה.</p>
+      <div style="display:flex; flex-direction:column; gap:22px;">
+        <div>
+          <h3 style="font-size:14px; margin-bottom:10px; color:var(--harel-blue-soft);">שנה אחרונה</h3>
+          <div style="overflow-x:auto;">
+            <table class="nl-table nl-growth-table" id="nl-growth-table-1">
+              <thead><tr><th class="nl-growth-name-col">חברה</th><th>שיעור גידול</th><th>סך נכסים שגדל</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:14px; margin-bottom:10px; color:var(--harel-blue-soft);">3 שנים אחרונות</h3>
+          <div style="overflow-x:auto;">
+            <table class="nl-table nl-growth-table" id="nl-growth-table-3">
+              <thead><tr><th class="nl-growth-name-col">חברה</th><th>שיעור גידול</th><th>סך נכסים שגדל</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:14px; margin-bottom:10px; color:var(--harel-blue-soft);">5 שנים אחרונות</h3>
+          <div style="overflow-x:auto;">
+            <table class="nl-table nl-growth-table" id="nl-growth-table-5">
+              <thead><tr><th class="nl-growth-name-col">חברה</th><th>שיעור גידול</th><th>סך נכסים שגדל</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="hint" id="nl-growth-empty" style="display:none; margin-top:12px;">אין מספיק נתוני היסטוריה לחישוב קצב הגידול.</div>
+    </div>
+  `;
+
+  renderGrowthLeaderTables();
+
+  function renderGrowthLeaderTables(){
+    // built once from the FULL fund set of this topic — independent of the chart's corp/top-N filters,
+    // since this is a "who's leading" leaderboard across all controlling corporations
+    const fundIdSetAll = new Set(fundIds);
+    const byFundAll = new Map();
+    allRecords.forEach(r => {
+      const fid = r[FUND_ID_FIELD];
+      if(fid === null || fid === undefined || fid === '') return;
+      const fidStr = String(fid);
+      if(!fundIdSetAll.has(fidStr)) return;
+      if(!byFundAll.has(fidStr)) byFundAll.set(fidStr, new Map());
+      byFundAll.get(fidStr).set(`${r.__y}-${r.__m}`, r);
+    });
+
+    const groupsAll = new Map(); // corp label -> [fundId, ...]
+    fundIds.forEach(id => {
+      const rec = fundIdToLatestRecord.get(id);
+      const corpVal = rec ? rec[CONTROLLING_CORP_FIELD] : null;
+      const label = (corpVal !== null && corpVal !== undefined && corpVal !== '') ? String(corpVal) : 'לא ידוע';
+      if(!groupsAll.has(label)) groupsAll.set(label, []);
+      groupsAll.get(label).push(id);
+    });
+
+    const lastP = periodEntries[periodEntries.length - 1];
+    const firstP = periodEntries[0];
+
+    function computeGrowthLeaders(years){
+      const toKey = lastP.year * 12 + lastP.month;
+      const rawFromKey = toKey - years * 12;
+      const firstKey = firstP.year * 12 + firstP.month;
+      const fromKey = Math.max(rawFromKey, firstKey);
+      // use the earliest available reported period at/after fromKey as the baseline snapshot
+      let fromPeriod = periodEntries.find(p => (p.year*12 + p.month) >= fromKey);
+      if(!fromPeriod) fromPeriod = firstP;
+      if(fromPeriod === lastP) return []; // not enough history for this window
+
+      const results = [];
+      groupsAll.forEach((groupFundIds, corpLabel) => {
+        let sumFrom = 0, anyFrom = false;
+        let sumTo = 0, anyTo = false;
+        groupFundIds.forEach(fid => {
+          const periodMap = byFundAll.get(fid);
+          if(!periodMap) return;
+          const recFrom = periodMap.get(`${fromPeriod.year}-${fromPeriod.month}`);
+          if(recFrom){
+            const raw = recFrom[ASSETS_FIELD];
+            if(raw !== null && raw !== undefined && raw !== ''){
+              const n = parseFloat(String(raw).replace(/,/g, ''));
+              if(!isNaN(n)){ sumFrom += n; anyFrom = true; }
+            }
+          }
+          const recTo = periodMap.get(`${lastP.year}-${lastP.month}`);
+          if(recTo){
+            const raw = recTo[ASSETS_FIELD];
+            if(raw !== null && raw !== undefined && raw !== ''){
+              const n = parseFloat(String(raw).replace(/,/g, ''));
+              if(!isNaN(n)){ sumTo += n; anyTo = true; }
+            }
+          }
+        });
+        if(!anyFrom || !anyTo || sumFrom <= 0) return;
+        const delta = sumTo - sumFrom;
+        results.push({ corp: corpLabel, pct: (delta / sumFrom) * 100, delta, fundCount: groupFundIds.length });
+      });
+
+      results.sort((a,b) => b.pct - a.pct);
+      return results.slice(0, 5);
+    }
+
+    function fmtGrowthPct(v){
+      const cls = v > 0 ? 'val-pos' : (v < 0 ? 'val-neg' : '');
+      const sign = v > 0 ? '+' : '';
+      return `<span class="${cls}">${sign}${v.toFixed(2)}%</span>`;
+    }
+
+    function fmtGrowthAmount(v){
+      const cls = v > 0 ? 'val-pos' : (v < 0 ? 'val-neg' : '');
+      const sign = v > 0 ? '+' : '';
+      return `<span class="${cls}">${sign}${Math.round(v).toLocaleString('he-IL')} ₪</span>`;
+    }
+
+    let anyResults = false;
+    [1, 3, 5].forEach(years => {
+      const leaders = computeGrowthLeaders(years);
+      if(leaders.length) anyResults = true;
+      const tbody = document.querySelector(`#nl-growth-table-${years} tbody`);
+      if(!tbody) return;
+      tbody.innerHTML = leaders.length
+        ? leaders.map(r => `
+            <tr>
+              <td class="nl-growth-name-col">${escapeHtml(r.corp)} <span class="hint" style="display:inline;">(${r.fundCount})</span></td>
+              <td>${fmtGrowthPct(r.pct)}</td>
+              <td>${fmtGrowthAmount(r.delta)}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="3"><span class="empty" style="display:inline;">אין נתונים</span></td></tr>`;
+    });
+
+    const emptyMsg = document.getElementById('nl-growth-empty');
+    if(emptyMsg) emptyMsg.style.display = anyResults ? 'none' : 'block';
+  }
+
+  function getFilteredFundIds(){
+    let ids = fundIds;
+    const corp = document.getElementById('nl-assets-corp-select').value;
+    if(corp){
+      ids = ids.filter(id => {
+        const corps = fundControllingCorps.get(id);
+        return corps && corps.has(corp);
+      });
+    }
+    return ids;
+  }
+
+  function renderAssetsChart(){
+    const ids = getFilteredFundIds();
+    const canvas = document.getElementById('nl-assets-chart');
+    if(!canvas) return;
+
+    const rangeVal = document.getElementById('nl-assets-range-select').value;
+    const lastKey = last.year*12 + last.month;
+    const firstKey = first.year*12 + first.month;
+    let fromKey, rangeLabel;
+    if(rangeVal === 'calendarYTD'){
+      fromKey = last.year*12 + 1;
+      rangeLabel = 'מתחילת השנה הקלנדרית האחרונה';
+    }else{
+      const years = parseInt(rangeVal, 10) || defaultYears;
+      fromKey = lastKey - years*12 + 1;
+      rangeLabel = `${years} ${years === 1 ? 'השנה האחרונה' : 'השנים האחרונות'}`;
+    }
+    fromKey = Math.max(fromKey, firstKey);
+    const relevantPeriods = periodEntries.filter(p => (p.year*12+p.month) >= fromKey && (p.year*12+p.month) <= lastKey);
+    const labels = relevantPeriods.map(p => `${String(p.month).padStart(2,'0')}/${p.year}`);
+
+    const titleEl = document.getElementById('nl-assets-title');
+    if(titleEl) titleEl.textContent = `התפתחות נכסים — ${rangeLabel}`;
+
+    const byFund = new Map();
+    const idSet = new Set(ids);
+    allRecords.forEach(r => {
+      const fid = r[FUND_ID_FIELD];
+      if(fid === null || fid === undefined || fid === '') return;
+      const fidStr = String(fid);
+      if(!idSet.has(fidStr)) return;
+      if(!byFund.has(fidStr)) byFund.set(fidStr, new Map());
+      byFund.get(fidStr).set(`${r.__y}-${r.__m}`, r);
+    });
+
+    // group funds by controlling corporation (latest known value per fund), and sum TOTAL_ASSETS per corp per period
+    const groups = new Map(); // corp label -> [fundId, ...]
+    ids.forEach(id => {
+      const rec = fundIdToLatestRecord.get(id);
+      const corpVal = rec ? rec[CONTROLLING_CORP_FIELD] : null;
+      const label = (corpVal !== null && corpVal !== undefined && corpVal !== '') ? String(corpVal) : 'לא ידוע';
+      if(!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(id);
+    });
+
+    // rank corp groups by their combined latest asset balance, then keep only the selected Top N
+    const groupTotalAssets = new Map();
+    groups.forEach((groupFundIds, corpLabel) => {
+      let sum = 0;
+      groupFundIds.forEach(fid => { if(fundIdToAssets.has(fid)) sum += fundIdToAssets.get(fid); });
+      groupTotalAssets.set(corpLabel, sum);
+    });
+
+    let corpLabelsRanked = Array.from(groups.keys()).sort((a,b) => (groupTotalAssets.get(b) || 0) - (groupTotalAssets.get(a) || 0));
+    const topn = document.getElementById('nl-assets-topn-select').value;
+    if(topn !== 'all'){
+      corpLabelsRanked = corpLabelsRanked.slice(0, parseInt(topn, 10));
+    }
+
+    const palette = ['#1e5aa8','#4caf6b','#f5a623','#d4a955','#8a6fd6','#e0607e','#2fb4a6','#9c6b3f','#6c8ebf','#c14953'];
+    const datasets = [];
+    corpLabelsRanked.forEach((corpLabel, i) => {
+      const groupFundIds = groups.get(corpLabel);
+      const dataPoints = relevantPeriods.map(p => {
+        let sum = 0, any = false;
+        groupFundIds.forEach(fid => {
+          const periodMap = byFund.get(fid);
+          const rec = periodMap ? periodMap.get(`${p.year}-${p.month}`) : null;
+          const raw = rec ? rec[ASSETS_FIELD] : null;
+          if(raw !== null && raw !== undefined && raw !== ''){
+            const n = parseFloat(String(raw).replace(/,/g, ''));
+            if(!isNaN(n)){ sum += n; any = true; }
+          }
+        });
+        return any ? sum : null;
+      });
+      if(dataPoints.every(v => v === null)) return;
+      datasets.push({ label: `${corpLabel} (${groupFundIds.length} קופות)`, data: dataPoints, color: palette[i % palette.length], fundId: corpLabel });
+    });
+
+    const legendEl = document.getElementById('nl-assets-legend');
+    if(legendEl){
+      legendEl.innerHTML = datasets.map(ds => `
+        <div class="nl-legend-item" data-fund-id="${escapeHtml(ds.fundId)}" style="display:flex; align-items:center; gap:6px; font-size:12.5px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:${ds.color}; display:inline-block; flex-shrink:0;"></span>
+          ${escapeHtml(ds.label)}
+        </div>
+      `).join('') || `<div class="empty">אין נתוני נכסים להצגה בטווח זה עבור החברות שנבחרו.</div>`;
+    }
+
+    const formatValue = (v) => Math.round(v).toLocaleString('he-IL') + ' ₪';
+    const formatAxisValue = (v) => {
+      try{
+        return new Intl.NumberFormat('he-IL', { notation: 'compact', maximumFractionDigits: 1 }).format(v) + ' ₪';
+      }catch(e){
+        return Math.round(v).toLocaleString('he-IL') + ' ₪';
+      }
+    };
+
+    const chartController = drawAnimatedLineChart(canvas, labels, datasets, document.getElementById('nl-assets-chart-tooltip'), formatValue, formatAxisValue);
+
+    if(legendEl && chartController){
+      chartController.onSelect((idx) => {
+        const fid = datasets[idx] && datasets[idx].fundId;
+        legendEl.querySelectorAll('.nl-legend-item').forEach(el => {
+          el.classList.toggle('nl-legend-selected', el.getAttribute('data-fund-id') === fid);
+        });
+      });
+
+      legendEl.querySelectorAll('.nl-legend-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const fid = item.getAttribute('data-fund-id');
+          const idx = datasets.findIndex(ds => ds.fundId === fid);
+          if(idx === -1) return;
+          const alreadySelected = item.classList.contains('nl-legend-selected');
+          legendEl.querySelectorAll('.nl-legend-item').forEach(el => el.classList.remove('nl-legend-selected'));
+          if(alreadySelected){
+            chartController.clearSelection();
+          }else{
+            item.classList.add('nl-legend-selected');
+            chartController.selectDataset(idx);
+          }
+        });
+      });
+    }
+  }
+
+  document.getElementById('nl-assets-corp-select').addEventListener('change', renderAssetsChart);
+  document.getElementById('nl-assets-range-select').addEventListener('change', renderAssetsChart);
+  document.getElementById('nl-assets-topn-select').addEventListener('change', renderAssetsChart);
+
+  renderAssetsChart();
+}
+
+function renderNewsletterTransfersModule(topic){
+  const container = document.getElementById('newsletter-content-inner');
+
+  if(!topic || (!topic.classification && !topic.allClasses)){
+    container.innerHTML = `<div class="card"><div class="empty">אין עדיין תוכן זמין לקטגוריה זו — יתווסף בקרוב.</div></div>`;
+    return;
+  }
+
+  const fundIds = getFundIdsForTopic(topic);
+
+  if(!fundIds.length){
+    const msg = topic.allClasses
+      ? 'לא נמצאו קופות בנתונים שנטענו.'
+      : `לא נמצאו קופות עם FUND_CLASSIFICATION = "${escapeHtml(topic.classification)}" בנתונים שנטענו.`;
+    container.innerHTML = `<div class="card"><div class="empty">${msg}</div></div>`;
+    return;
+  }
+
+  if(!periodEntries.length){
+    container.innerHTML = `<div class="card"><div class="empty">אין נתוני תקופות זמינים.</div></div>`;
+    return;
+  }
+
+  const corpSet = new Set();
+  fundIds.forEach(id => {
+    const corps = fundControllingCorps.get(id);
+    if(corps) corps.forEach(c => corpSet.add(c));
+  });
+  const corpOptions = buildFilterOptionsHTML(corpSet, 'כל החברות', null);
+
+  const classLabel = topic.allClasses ? 'כל סוגי הקופות' : `סוג "${escapeHtml(topic.classification)}"`;
+
+  // range options: calendar YTD, then 1..maxYearsSpan years back (one year at a time), default 5
+  const last = periodEntries[periodEntries.length - 1];
+  const first = periodEntries[0];
+  const maxYearsSpan = Math.ceil(((last.year*12+last.month) - (first.year*12+first.month)) / 12) || 1;
+  const defaultYears = Math.min(ASSETS_CHART_YEARS_BACK_DEFAULT, maxYearsSpan);
+  let rangeOptionsHTML = `<option value="calendarYTD">מתחילת שנה קלנדרית אחרונה</option>`;
+  for(let y = 1; y <= maxYearsSpan; y++){
+    rangeOptionsHTML += `<option value="${y}" ${y === defaultYears ? 'selected' : ''}>${y} ${y === 1 ? 'שנה אחרונה' : 'שנים אחרונות'}</option>`;
+  }
+
+  container.innerHTML = `
+    <div class="card" id="nl-transfers-card">
+      <h2 id="nl-transfers-title">ניוד נטו</h2>
+      <p class="sub" style="margin:-6px 0 16px;">סך הניוד הנטו (INTERNAL_TRANSFERS) של כל הקופות מ${classLabel}, מקובצות לפי חברת אחזקה.</p>
+      <div class="nl-filters">
+        <div>
+          <label class="nl-label">חברת אחזקה (CONTROLLING_CORPORATION)</label>
+          <select id="nl-transfers-corp-select">${corpOptions}</select>
+        </div>
+        <div>
+          <label class="nl-label">טווח זמן</label>
+          <select id="nl-transfers-range-select">${rangeOptionsHTML}</select>
+        </div>
+        <div>
+          <label class="nl-label">הצגת חברות</label>
+          <select id="nl-transfers-topn-select">
+            <option value="5">Top 5 לפי סך יתרת נכסים</option>
+            <option value="10" selected>Top 10 לפי סך יתרת נכסים</option>
+            <option value="15">Top 15 לפי סך יתרת נכסים</option>
+            <option value="20">Top 20 לפי סך יתרת נכסים</option>
+            <option value="all">כל החברות</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:360px;">
+        <canvas id="nl-transfers-chart"></canvas>
+        <div id="nl-transfers-chart-tooltip" class="chart-tooltip"></div>
+      </div>
+      <div id="nl-transfers-legend" style="display:flex; gap:14px; flex-wrap:wrap; margin-top:12px;"></div>
+      <div class="hint" style="margin-top:10px;">כל קו מייצג חברת אחזקה — סך הניוד הנטו של כל הקופות שלה מהסיווג הזה, בכל תקופה. לחיצה על התרשים מציגה את נתוני החברה הקרובה ביותר לנקודת הלחיצה. לחיצה על חברה במקרא מדגישה אותה בתרשים (לחיצה חוזרת מבטלת את ההדגשה).</div>
+    </div>
+
+    <div class="card" id="nl-transfers-waterfall-card">
+      <h2 id="nl-transfers-waterfall-title">Waterfall — ניוד נטו מצטבר חודשי</h2>
+      <div class="empty" id="nl-transfers-waterfall-empty">בחר חברת אחזקה בתרשים או במקרא שלמעלה כדי לראות פירוט ניוד נטו חודשי, בצבירה מצטברת.</div>
+      <div id="nl-transfers-waterfall-wrap" style="display:none;">
+        <div class="chart-wrap" style="height:320px;">
+          <canvas id="nl-transfers-waterfall-chart"></canvas>
+          <div id="nl-transfers-waterfall-tooltip" class="chart-tooltip"></div>
+        </div>
+        <div class="hint" style="margin-top:10px;">כל עמודה מייצגת ניוד נטו חודשי של החברה הנבחרת (ירוק = חיובי, אדום = שלילי), עולה או יורדת מהצבירה של החודש הקודם. הנקודה מציינת את הסכום המצטבר הכולל בסוף כל חודש.</div>
+      </div>
+    </div>
+
+    <div class="card" id="nl-transfers-growth-card">
+      <h2>חברות אחזקה מצטיינות — ניוד נטו מצטבר</h2>
+      <p class="sub" style="margin:-6px 0 16px;">מדורגות לפי סך הניוד הנטו המצטבר של כל הקופות תחת כל חברת אחזקה, בתקופה שצוינה.</p>
+      <div style="display:flex; flex-direction:column; gap:22px;">
+        <div>
+          <h3 style="font-size:14px; margin-bottom:10px; color:var(--harel-blue-soft);">שנה אחרונה</h3>
+          <div style="overflow-x:auto;">
+            <table class="nl-table nl-growth-table" id="nl-transfers-growth-table-1">
+              <thead><tr><th class="nl-growth-name-col">חברה</th><th>סך ניוד נטו מצטבר</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:14px; margin-bottom:10px; color:var(--harel-blue-soft);">3 שנים אחרונות</h3>
+          <div style="overflow-x:auto;">
+            <table class="nl-table nl-growth-table" id="nl-transfers-growth-table-3">
+              <thead><tr><th class="nl-growth-name-col">חברה</th><th>סך ניוד נטו מצטבר</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:14px; margin-bottom:10px; color:var(--harel-blue-soft);">5 שנים אחרונות</h3>
+          <div style="overflow-x:auto;">
+            <table class="nl-table nl-growth-table" id="nl-transfers-growth-table-5">
+              <thead><tr><th class="nl-growth-name-col">חברה</th><th>סך ניוד נטו מצטבר</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="hint" id="nl-transfers-growth-empty" style="display:none; margin-top:12px;">אין מספיק נתוני היסטוריה לחישוב הניוד הנטו המצטבר.</div>
+    </div>
+  `;
+
+  renderTransfersLeaderTables();
+
+  function renderTransfersLeaderTables(){
+    // built once from the FULL fund set of this topic — independent of the chart's corp/top-N filters,
+    // since this is a "who's leading" leaderboard across all controlling corporations
+    const fundIdSetAll = new Set(fundIds);
+    const byFundAll = new Map();
+    allRecords.forEach(r => {
+      const fid = r[FUND_ID_FIELD];
+      if(fid === null || fid === undefined || fid === '') return;
+      const fidStr = String(fid);
+      if(!fundIdSetAll.has(fidStr)) return;
+      if(!byFundAll.has(fidStr)) byFundAll.set(fidStr, new Map());
+      byFundAll.get(fidStr).set(`${r.__y}-${r.__m}`, r);
+    });
+
+    const groupsAll = new Map(); // corp label -> [fundId, ...]
+    fundIds.forEach(id => {
+      const rec = fundIdToLatestRecord.get(id);
+      const corpVal = rec ? rec[CONTROLLING_CORP_FIELD] : null;
+      const label = (corpVal !== null && corpVal !== undefined && corpVal !== '') ? String(corpVal) : 'לא ידוע';
+      if(!groupsAll.has(label)) groupsAll.set(label, []);
+      groupsAll.get(label).push(id);
+    });
+
+    const lastP = periodEntries[periodEntries.length - 1];
+    const firstP = periodEntries[0];
+
+    function computeTransferLeaders(years){
+      const toKey = lastP.year * 12 + lastP.month;
+      const rawFromKey = toKey - years * 12 + 1;
+      const firstKey = firstP.year * 12 + firstP.month;
+      const fromKey = Math.max(rawFromKey, firstKey);
+      const relevantPeriods = periodEntries.filter(p => (p.year*12+p.month) >= fromKey && (p.year*12+p.month) <= toKey);
+      if(!relevantPeriods.length) return [];
+
+      const results = [];
+      groupsAll.forEach((groupFundIds, corpLabel) => {
+        let sumTotal = 0, any = false;
+        groupFundIds.forEach(fid => {
+          const periodMap = byFundAll.get(fid);
+          if(!periodMap) return;
+          relevantPeriods.forEach(p => {
+            const rec = periodMap.get(`${p.year}-${p.month}`);
+            const raw = rec ? rec[INTERNAL_TRANSFERS_FIELD] : null;
+            if(raw !== null && raw !== undefined && raw !== ''){
+              const n = parseFloat(String(raw).replace(/,/g, ''));
+              if(!isNaN(n)){ sumTotal += n; any = true; }
+            }
+          });
+        });
+        if(!any) return;
+        results.push({ corp: corpLabel, total: sumTotal, fundCount: groupFundIds.length });
+      });
+
+      results.sort((a,b) => b.total - a.total);
+      return results.slice(0, 5);
+    }
+
+    function fmtTransferAmount(v){
+      const cls = v > 0 ? 'val-pos' : (v < 0 ? 'val-neg' : '');
+      const sign = v > 0 ? '+' : '';
+      return `<span class="${cls}">${sign}${Math.round(v).toLocaleString('he-IL')} ₪</span>`;
+    }
+
+    let anyResults = false;
+    [1, 3, 5].forEach(years => {
+      const leaders = computeTransferLeaders(years);
+      if(leaders.length) anyResults = true;
+      const tbody = document.querySelector(`#nl-transfers-growth-table-${years} tbody`);
+      if(!tbody) return;
+      tbody.innerHTML = leaders.length
+        ? leaders.map(r => `
+            <tr>
+              <td class="nl-growth-name-col">${escapeHtml(r.corp)} <span class="hint" style="display:inline;">(${r.fundCount})</span></td>
+              <td>${fmtTransferAmount(r.total)}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="2"><span class="empty" style="display:inline;">אין נתונים</span></td></tr>`;
+    });
+
+    const emptyMsg = document.getElementById('nl-transfers-growth-empty');
+    if(emptyMsg) emptyMsg.style.display = anyResults ? 'none' : 'block';
+  }
+
+  function getFilteredFundIds(){
+    let ids = fundIds;
+    const corp = document.getElementById('nl-transfers-corp-select').value;
+    if(corp){
+      ids = ids.filter(id => {
+        const corps = fundControllingCorps.get(id);
+        return corps && corps.has(corp);
+      });
+    }
+    return ids;
+  }
+
+  function showTransfersWaterfallEmpty(){
+    const emptyEl = document.getElementById('nl-transfers-waterfall-empty');
+    const wrapEl = document.getElementById('nl-transfers-waterfall-wrap');
+    if(emptyEl) emptyEl.style.display = 'block';
+    if(wrapEl) wrapEl.style.display = 'none';
+  }
+
+  function renderTransfersWaterfall(corpLabel, labels, monthlyValues){
+    const emptyEl = document.getElementById('nl-transfers-waterfall-empty');
+    const wrapEl = document.getElementById('nl-transfers-waterfall-wrap');
+    const titleEl = document.getElementById('nl-transfers-waterfall-title');
+    const canvas = document.getElementById('nl-transfers-waterfall-chart');
+    if(!wrapEl || !canvas) return;
+
+    if(emptyEl) emptyEl.style.display = 'none';
+    wrapEl.style.display = 'block';
+    if(titleEl) titleEl.textContent = `Waterfall — ניוד נטו מצטבר חודשי — ${corpLabel}`;
+
+    const formatValue = (v) => (v >= 0 ? '+' : '') + Math.round(v).toLocaleString('he-IL') + ' ₪';
+    const formatAxisValue = (v) => {
+      try{
+        return new Intl.NumberFormat('he-IL', { notation: 'compact', maximumFractionDigits: 1 }).format(v) + ' ₪';
+      }catch(e){
+        return Math.round(v).toLocaleString('he-IL') + ' ₪';
+      }
+    };
+
+    drawWaterfallChart(canvas, labels, monthlyValues, document.getElementById('nl-transfers-waterfall-tooltip'), formatValue, formatAxisValue);
+  }
+
+  function renderTransfersChart(){
+    const ids = getFilteredFundIds();
+    const canvas = document.getElementById('nl-transfers-chart');
+    if(!canvas) return;
+
+    showTransfersWaterfallEmpty();
+
+    const rangeVal = document.getElementById('nl-transfers-range-select').value;
+    const lastKey = last.year*12 + last.month;
+    const firstKey = first.year*12 + first.month;
+    let fromKey, rangeLabel;
+    if(rangeVal === 'calendarYTD'){
+      fromKey = last.year*12 + 1;
+      rangeLabel = 'מתחילת השנה הקלנדרית האחרונה';
+    }else{
+      const years = parseInt(rangeVal, 10) || defaultYears;
+      fromKey = lastKey - years*12 + 1;
+      rangeLabel = `${years} ${years === 1 ? 'השנה האחרונה' : 'השנים האחרונות'}`;
+    }
+    fromKey = Math.max(fromKey, firstKey);
+    const relevantPeriods = periodEntries.filter(p => (p.year*12+p.month) >= fromKey && (p.year*12+p.month) <= lastKey);
+    const labels = relevantPeriods.map(p => `${String(p.month).padStart(2,'0')}/${p.year}`);
+
+    const titleEl = document.getElementById('nl-transfers-title');
+    if(titleEl) titleEl.textContent = `ניוד נטו — ${rangeLabel}`;
+
+    const byFund = new Map();
+    const idSet = new Set(ids);
+    allRecords.forEach(r => {
+      const fid = r[FUND_ID_FIELD];
+      if(fid === null || fid === undefined || fid === '') return;
+      const fidStr = String(fid);
+      if(!idSet.has(fidStr)) return;
+      if(!byFund.has(fidStr)) byFund.set(fidStr, new Map());
+      byFund.get(fidStr).set(`${r.__y}-${r.__m}`, r);
+    });
+
+    // group funds by controlling corporation (latest known value per fund), and sum TOTAL_ASSETS per corp per period
+    const groups = new Map(); // corp label -> [fundId, ...]
+    ids.forEach(id => {
+      const rec = fundIdToLatestRecord.get(id);
+      const corpVal = rec ? rec[CONTROLLING_CORP_FIELD] : null;
+      const label = (corpVal !== null && corpVal !== undefined && corpVal !== '') ? String(corpVal) : 'לא ידוע';
+      if(!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(id);
+    });
+
+    // rank corp groups by their combined latest asset balance, then keep only the selected Top N
+    const groupTotalAssets = new Map();
+    groups.forEach((groupFundIds, corpLabel) => {
+      let sum = 0;
+      groupFundIds.forEach(fid => { if(fundIdToAssets.has(fid)) sum += fundIdToAssets.get(fid); });
+      groupTotalAssets.set(corpLabel, sum);
+    });
+
+    let corpLabelsRanked = Array.from(groups.keys()).sort((a,b) => (groupTotalAssets.get(b) || 0) - (groupTotalAssets.get(a) || 0));
+    const topn = document.getElementById('nl-transfers-topn-select').value;
+    if(topn !== 'all'){
+      corpLabelsRanked = corpLabelsRanked.slice(0, parseInt(topn, 10));
+    }
+
+    const palette = ['#1e5aa8','#4caf6b','#f5a623','#d4a955','#8a6fd6','#e0607e','#2fb4a6','#9c6b3f','#6c8ebf','#c14953'];
+    const datasets = [];
+    corpLabelsRanked.forEach((corpLabel, i) => {
+      const groupFundIds = groups.get(corpLabel);
+      const dataPoints = relevantPeriods.map(p => {
+        let sum = 0, any = false;
+        groupFundIds.forEach(fid => {
+          const periodMap = byFund.get(fid);
+          const rec = periodMap ? periodMap.get(`${p.year}-${p.month}`) : null;
+          const raw = rec ? rec[INTERNAL_TRANSFERS_FIELD] : null;
+          if(raw !== null && raw !== undefined && raw !== ''){
+            const n = parseFloat(String(raw).replace(/,/g, ''));
+            if(!isNaN(n)){ sum += n; any = true; }
+          }
+        });
+        return any ? sum : null;
+      });
+      if(dataPoints.every(v => v === null)) return;
+      datasets.push({ label: `${corpLabel} (${groupFundIds.length} קופות)`, data: dataPoints, color: palette[i % palette.length], fundId: corpLabel });
+    });
+
+    const legendEl = document.getElementById('nl-transfers-legend');
+    if(legendEl){
+      legendEl.innerHTML = datasets.map(ds => `
+        <div class="nl-legend-item" data-fund-id="${escapeHtml(ds.fundId)}" style="display:flex; align-items:center; gap:6px; font-size:12.5px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:${ds.color}; display:inline-block; flex-shrink:0;"></span>
+          ${escapeHtml(ds.label)}
+        </div>
+      `).join('') || `<div class="empty">אין נתוני ניוד להצגה בטווח זה עבור החברות שנבחרו.</div>`;
+    }
+
+    const formatValue = (v) => Math.round(v).toLocaleString('he-IL') + ' ₪';
+    const formatAxisValue = (v) => {
+      try{
+        return new Intl.NumberFormat('he-IL', { notation: 'compact', maximumFractionDigits: 1 }).format(v) + ' ₪';
+      }catch(e){
+        return Math.round(v).toLocaleString('he-IL') + ' ₪';
+      }
+    };
+
+    const chartController = drawAnimatedLineChart(canvas, labels, datasets, document.getElementById('nl-transfers-chart-tooltip'), formatValue, formatAxisValue);
+
+    if(legendEl && chartController){
+      chartController.onSelect((idx) => {
+        const fid = datasets[idx] && datasets[idx].fundId;
+        legendEl.querySelectorAll('.nl-legend-item').forEach(el => {
+          el.classList.toggle('nl-legend-selected', el.getAttribute('data-fund-id') === fid);
+        });
+        if(idx === null || idx === undefined || !datasets[idx]){
+          showTransfersWaterfallEmpty();
+        }else{
+          renderTransfersWaterfall(datasets[idx].fundId, labels, datasets[idx].data);
+        }
+      });
+
+      legendEl.querySelectorAll('.nl-legend-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const fid = item.getAttribute('data-fund-id');
+          const idx = datasets.findIndex(ds => ds.fundId === fid);
+          if(idx === -1) return;
+          const alreadySelected = item.classList.contains('nl-legend-selected');
+          legendEl.querySelectorAll('.nl-legend-item').forEach(el => el.classList.remove('nl-legend-selected'));
+          if(alreadySelected){
+            chartController.clearSelection();
+          }else{
+            item.classList.add('nl-legend-selected');
+            chartController.selectDataset(idx);
+          }
+        });
+      });
+    }
+  }
+
+  document.getElementById('nl-transfers-corp-select').addEventListener('change', renderTransfersChart);
+  document.getElementById('nl-transfers-range-select').addEventListener('change', renderTransfersChart);
+  document.getElementById('nl-transfers-topn-select').addEventListener('change', renderTransfersChart);
+
+  renderTransfersChart();
+}
+
+
+document.getElementById('chapter-simulator').addEventListener('click', () => showView('simulator-view'));
+document.getElementById('chapter-newsletter').addEventListener('click', () => showView('newsletter-view'));
+document.querySelectorAll('.back-link[data-back-to]').forEach(btn => {
+  btn.addEventListener('click', () => showView(btn.getAttribute('data-back-to')));
+});
+
+// data is loaded once, up front, before the landing page is shown — the newsletter will reuse it
+loadAllRecords();
+</script>
+
+</body>
+</html>
